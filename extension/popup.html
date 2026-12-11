@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Screenshot Notes</title>
+    <link rel="stylesheet" href="popup.css">
+    <script src="popup.js" defer></script>
+  </head>
+  <body>
+    <main class="app">
+      <header class="header">
+        <div class="logo" aria-hidden="true">▧</div>
+        <div><p class="eyebrow">SCREENSHOT NOTES</p><h1>Save this moment.</h1></div>
+      </header>
+      <p class="intro">Capture the visible tab or select a region, give it a name, and keep it for later.</p>
+      <div class="capture-options" id="capture-options">
+        <button class="option" id="region" type="button">
+          <span class="option-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9"/>
+              <path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9"/>
+              <path d="M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15"/>
+              <path d="M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/>
+            </svg>
+          </span>
+          <span class="option-text"><span class="option-title">Select region</span><span class="option-note">Drag an area</span></span>
+        </button>
+        <button class="option" id="full" type="button">
+          <span class="option-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3.5" y="5" width="17" height="14" rx="2"/>
+              <path d="M3.5 9h17"/>
+            </svg>
+          </span>
+          <span class="option-text"><span class="option-title">Full screenshot</span><span class="option-note">Visible tab</span></span>
+        </button>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite">Choose how to capture this tab.</div>
+      <button class="retry" id="retry" type="button" hidden>Retry suggestion</button>
+      <div id="review" hidden>
+        <div class="preview" id="preview-container">
+          <div class="placeholder" id="placeholder"><span class="spinner" id="spinner" hidden></span><span id="placeholder-text">Choose region or full screenshot.</span></div>
+          <img id="preview" alt="Preview of the captured tab" hidden>
+        </div>
+        <div class="section-heading"><span>YOUR CAPTURE</span><button class="text-button" id="retake" type="button" disabled>Retake</button></div>
+        <label for="filename">File name</label>
+        <div class="name-input"><input id="filename" type="text" autocomplete="off" maxlength="180" value="screenshot" disabled><span>.png</span></div>
+        <div class="suggestions" id="suggestions" aria-label="Suggested file names" hidden></div>
+        <p class="hint">Named by DeepSeek AI. Pick a suggestion or edit it however you like.</p>
+        <div class="actions">
+          <button class="secondary" id="cancel" type="button">Cancel</button>
+          <button class="primary" id="save" type="button" disabled>Save screenshot <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+      <p class="footer"><span class="dot"></span> SAVED TO YOUR CHROME DOWNLOADS</p>
+    </main>
+  </body>
+</html>

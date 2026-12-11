@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Select a region · Screenshot Notes</title>
+    <link rel="stylesheet" href="crop.css">
+    <script src="crop.js" defer></script>
+  </head>
+  <body>
+    <main class="cropper">
+      <header class="crop-header">
+        <div>
+          <p class="eyebrow">SCREENSHOT NOTES</p>
+          <h1>Select a region</h1>
+        </div>
+        <p class="crop-hint">Drag over the area to keep. Press <kbd>Esc</kbd> to cancel.</p>
+      </header>
+      <div class="crop-stage" id="stage">
+        <img id="shot" alt="Screenshot to crop" draggable="false">
+        <div class="selection" id="selection" hidden></div>
+      </div>
+      <footer class="crop-footer">
+        <span class="dimensions" id="dimensions">Drag to select an area</span>
+        <div class="crop-actions">
+          <button class="secondary" id="cancel" type="button">Cancel</button>
+          <button class="primary" id="use" type="button" disabled>Use selection</button>
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>

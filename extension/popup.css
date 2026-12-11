@@ -1,0 +1,50 @@
+:root { color-scheme: light; font-family: "Segoe UI", Arial, sans-serif; color: #23322c; background: #f7f8f3; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0 auto; width: 380px; }
+.app { padding: 22px; }
+.header { display: flex; align-items: center; gap: 12px; }
+.logo { display: grid; place-items: center; width: 42px; height: 42px; background: #dcedd9; color: #426d50; border-radius: 13px; font-size: 25px; }
+.eyebrow, .section-heading, .footer { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: 1.3px; color: #74867a; }
+h1 { margin: 3px 0 0; font-size: 19px; letter-spacing: -.5px; }
+.intro { font-size: 12px; line-height: 1.5; color: #77877d; margin: 13px 0 16px; }
+.preview { height: 168px; background: #e8eee6; border: 1px solid #dfe8de; border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
+.preview img { width: 100%; height: 100%; object-fit: contain; }
+.preview img[hidden] { display: none; }
+.placeholder { display: flex; align-items: center; gap: 9px; color: #7a8e7d; font-size: 12px; }
+.spinner { width: 15px; height: 15px; border: 2px solid #c3d6c3; border-top-color: #537c5e; border-radius: 50%; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.section-heading { display: flex; align-items: center; justify-content: space-between; margin: 17px 0 12px; }
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .5; }
+.text-button, .retry { padding: 0; background: none; border: 0; font-size: 12px; font-weight: 600; color: #467a56; letter-spacing: 0; }
+label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 7px; }
+.name-input { display: flex; align-items: center; background: white; border: 1px solid #dce5dc; border-radius: 9px; padding: 0 12px; }
+.name-input:focus-within { outline: 2px solid #a6caae; }
+input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; padding: 11px 0; color: #23322c; font: inherit; font-size: 13px; }
+.name-input span { color: #9aa79d; font-size: 12px; }
+.hint { color: #8a998e; font-size: 11px; line-height: 1.4; margin: 8px 0 12px; }
+.status { color: #627568; font-size: 12px; line-height: 1.4; min-height: 17px; }
+.status.error { color: #a64e43; }
+.retry { margin-top: 6px; }
+.actions { display: flex; gap: 9px; margin-top: 16px; }
+.actions button { padding: 11px 14px; border-radius: 9px; font-size: 12px; font-weight: 600; }
+.secondary { flex: 1; background: white; color: #607466; border: 1px solid #dce5dc; }
+.primary { flex: 2; background: #426f50; color: white; border: 1px solid #426f50; display: flex; justify-content: center; gap: 9px; }
+.primary:not(:disabled):hover { background: #345b40; }
+.footer { text-align: center; margin: 16px 0 0; letter-spacing: .9px; font-size: 9px; }
+.dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #8eb89a; margin-right: 5px; }
+.suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.suggestions button { max-width: 100%; padding: 5px 10px; border-radius: 999px; border: 1px solid #d7e3d8; background: #fff; color: #426f50; font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggestions button:hover { background: #eef4ec; border-color: #b9cdbd; }
+
+.capture-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; }
+.option { display: flex; align-items: center; gap: 9px; padding: 10px; background: #fff; border: 1px solid #dce5dc; border-radius: 10px; text-align: left; color: #23322c; }
+.option:hover:not(:disabled) { background: #f2f7f0; border-color: #a6caae; }
+.option-icon { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: 8px; background: #e6f0e4; color: #426f50; }
+.option-icon svg { width: 19px; height: 19px; }
+.option-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.option-title { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.option-note { font-size: 10px; color: #8a998e; white-space: nowrap; }
+
+#review { margin-top: 12px; }
