@@ -25,6 +25,7 @@ let imageUrl = null;
 let lastSuggestion = null;
 let busy = false;
 let downloadStarted = false;
+let closing = false;
 let captureMode = "full";
 
 function setStatus(message, isError = false) {
@@ -39,12 +40,13 @@ function setPlaceholder(message, spinning = false) {
 
 function setBusy(value) {
   busy = value;
-  filename.disabled = value || !imageUrl;
-  save.disabled = value || !imageUrl || downloadStarted;
-  retake.disabled = value || !imageUrl;
-  retry.disabled = value;
-  regionButton.disabled = value;
-  fullButton.disabled = value;
+  filename.disabled = value || !imageUrl || closing;
+  save.disabled = value || !imageUrl || downloadStarted || closing;
+  retake.disabled = value || !imageUrl || closing;
+  retry.disabled = value || closing;
+  regionButton.disabled = value || closing;
+  fullButton.disabled = value || closing;
+  cancel.disabled = closing;
 }
 
 function safeFilename(value) {
@@ -378,13 +380,22 @@ save.addEventListener("click", async () => {
     const savedName = typeof saved.filename === "string" && saved.filename ? saved.filename : requested;
     const folder = typeof saved.folder === "string" ? saved.folder : "";
     downloadStarted = true;
-    setStatus(`Screenshot saved${folder ? ` to ${folder}` : ""}.`);
+    const location = folder ? ` to ${folder}` : "";
+    let noteError = null;
 
     if (lastSuggestion) {
       const note = await appendNote(savedName);
-      if (note.file) setStatus(`Screenshot saved${folder ? ` to ${folder}` : ""}. Note appended.`);
-      else setStatus(`Screenshot saved, but the note failed (${note.error}).`, true);
+      if (note.file) setStatus(`Screenshot saved${location}. Note appended.`);
+      else {
+        noteError = note.error;
+        setStatus(`Screenshot saved${location}, but the note failed (${noteError}).`, true);
+      }
+    } else {
+      setStatus(`Screenshot saved${location}.`);
     }
+
+    closing = true;
+    setTimeout(() => window.close(), noteError ? 2500 : 800);
   } catch (error) {
     setStatus(`Could not save the screenshot: ${error.message}`, true);
   } finally {

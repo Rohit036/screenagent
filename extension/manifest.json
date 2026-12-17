@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Screenshot Notes",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Capture the visible tab or a region, name it with DeepSeek vision, and log a searchable note.",
   "permissions": ["activeTab", "storage", "unlimitedStorage"],
   "host_permissions": ["http://127.0.0.1:8000/*"],

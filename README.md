@@ -157,9 +157,12 @@ response is reported by the backend instead of being cut off by the browser.
 - **10 MiB cap**: the downscaled naming copy must stay under 10 MiB, so very large
   captures may not get a DeepSeek name. Saving is separate: the backend accepts PNGs up
   to 50 MiB.
-- **Manual close after save**: the popup stays open after saving so you can confirm
-  the result and retry if needed. Auto-close is intentionally off until the new backend
-  save path has been verified.
+- **Auto-close after save**: once the backend confirms the PNG is written and the note
+  request has finished, the popup closes itself (about 0.8 seconds later). If the note
+  failed, the error is shown for about 2.5 seconds and then the popup closes; the PNG is
+  still saved. A failed save keeps the popup open so you can retry.
+- **Crop window cleanup**: after **Use selection**, the crop window closes explicitly
+  before the popup-sized review window appears; no second window is left behind.
 - **Timeouts / errors**: a failed call shows the reason in the popup, reveals
   **Retry suggestion**, and leaves the fallback name editable. Saving never depends on
   the naming service.

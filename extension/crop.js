@@ -110,13 +110,19 @@ async function useSelection() {
     await chrome.storage.local.set({ pendingCapture: cropped });
 
     // Chrome cannot reopen the toolbar popup, so show the usual review UI in a
-    // fresh popup-sized window instead of resizing this crop window.
+    // fresh popup-sized window instead of resizing this crop window. Close the
+    // crop window explicitly so it never lingers behind the review.
+    const current = await chrome.windows.getCurrent();
     await chrome.windows.create({
       url: chrome.runtime.getURL("popup.html"),
       ...REVIEW_WINDOW,
       focused: true,
     });
-    window.close();
+    try {
+      await chrome.windows.remove(current.id);
+    } catch {
+      window.close();
+    }
   } catch (error) {
     dimensions.textContent = `Could not crop: ${error.message}`;
     dimensions.classList.add("error");
