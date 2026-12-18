@@ -1,0 +1,349 @@
+{
+  "tasks": [
+    {
+      "id": "t01",
+      "image": "t01_dashboard.png",
+      "title": "Q4 Revenue Dashboard",
+      "category": "analytics",
+      "layout": "dashboard",
+      "keywords": [
+        "revenue",
+        "dashboard"
+      ]
+    },
+    {
+      "id": "t02",
+      "image": "t02_dashboard.png",
+      "title": "Weekly Sales Report",
+      "category": "analytics",
+      "layout": "dashboard",
+      "keywords": [
+        "sales",
+        "report"
+      ]
+    },
+    {
+      "id": "t03",
+      "image": "t03_dashboard.png",
+      "title": "Monthly Expense Tracker",
+      "category": "analytics",
+      "layout": "dashboard",
+      "keywords": [
+        "expense",
+        "budget"
+      ]
+    },
+    {
+      "id": "t04",
+      "image": "t04_code.png",
+      "title": "Python Sorting Script",
+      "category": "code",
+      "layout": "code",
+      "keywords": [
+        "python",
+        "script",
+        "code"
+      ]
+    },
+    {
+      "id": "t05",
+      "image": "t05_code.png",
+      "title": "Pull Request #248",
+      "category": "code",
+      "layout": "code",
+      "keywords": [
+        "pull",
+        "review",
+        "merge"
+      ]
+    },
+    {
+      "id": "t06",
+      "image": "t06_code.png",
+      "title": "Deployment Terminal",
+      "category": "code",
+      "layout": "code",
+      "keywords": [
+        "deploy",
+        "terminal",
+        "shell"
+      ]
+    },
+    {
+      "id": "t07",
+      "image": "t07_document.png",
+      "title": "Team Standup Notes",
+      "category": "document",
+      "layout": "document",
+      "keywords": [
+        "standup",
+        "meeting",
+        "notes"
+      ]
+    },
+    {
+      "id": "t08",
+      "image": "t08_document.png",
+      "title": "Banana Pancake Recipe",
+      "category": "document",
+      "layout": "document",
+      "keywords": [
+        "pancake",
+        "recipe"
+      ]
+    },
+    {
+      "id": "t09",
+      "image": "t09_document.png",
+      "title": "How the Web Works",
+      "category": "document",
+      "layout": "document",
+      "keywords": [
+        "web",
+        "internet",
+        "article"
+      ]
+    },
+    {
+      "id": "t10",
+      "image": "t10_list.png",
+      "title": "Inbox \u2014 4 New Messages",
+      "category": "email",
+      "layout": "list",
+      "keywords": [
+        "inbox",
+        "email",
+        "messages"
+      ]
+    },
+    {
+      "id": "t11",
+      "image": "t11_chat.png",
+      "title": "Customer Chat",
+      "category": "chat",
+      "layout": "chat",
+      "keywords": [
+        "chat",
+        "customer",
+        "conversation"
+      ]
+    },
+    {
+      "id": "t12",
+      "image": "t12_list.png",
+      "title": "Invoice #1042",
+      "category": "invoice",
+      "layout": "list",
+      "keywords": [
+        "invoice",
+        "billing"
+      ]
+    },
+    {
+      "id": "t13",
+      "image": "t13_form.png",
+      "title": "Sign in to Acme",
+      "category": "login",
+      "layout": "form",
+      "keywords": [
+        "sign-in",
+        "signin",
+        "login"
+      ]
+    },
+    {
+      "id": "t14",
+      "image": "t14_form.png",
+      "title": "Checkout",
+      "category": "checkout",
+      "layout": "form",
+      "keywords": [
+        "checkout",
+        "payment",
+        "cart"
+      ]
+    },
+    {
+      "id": "t15",
+      "image": "t15_cards.png",
+      "title": "Pricing Plans",
+      "category": "pricing",
+      "layout": "cards",
+      "keywords": [
+        "pricing",
+        "plans"
+      ]
+    },
+    {
+      "id": "t16",
+      "image": "t16_form.png",
+      "title": "Account Settings",
+      "category": "settings",
+      "layout": "form",
+      "keywords": [
+        "settings",
+        "account"
+      ]
+    },
+    {
+      "id": "t17",
+      "image": "t17_form.png",
+      "title": "User Profile",
+      "category": "profile",
+      "layout": "form",
+      "keywords": [
+        "profile",
+        "user"
+      ]
+    },
+    {
+      "id": "t18",
+      "image": "t18_error.png",
+      "title": "404 Page Not Found",
+      "category": "error",
+      "layout": "error",
+      "keywords": [
+        "404",
+        "not-found",
+        "error"
+      ]
+    },
+    {
+      "id": "t19",
+      "image": "t19_error.png",
+      "title": "Connection Failed",
+      "category": "error",
+      "layout": "error",
+      "keywords": [
+        "connection",
+        "network",
+        "error"
+      ]
+    },
+    {
+      "id": "t20",
+      "image": "t20_calendar.png",
+      "title": "December Calendar",
+      "category": "calendar",
+      "layout": "calendar",
+      "keywords": [
+        "calendar",
+        "december"
+      ]
+    },
+    {
+      "id": "t21",
+      "image": "t21_kanban.png",
+      "title": "Sprint Kanban Board",
+      "category": "kanban",
+      "layout": "kanban",
+      "keywords": [
+        "kanban",
+        "sprint",
+        "board"
+      ]
+    },
+    {
+      "id": "t22",
+      "image": "t22_list.png",
+      "title": "File Manager",
+      "category": "files",
+      "layout": "list",
+      "keywords": [
+        "file",
+        "files",
+        "folder"
+      ]
+    },
+    {
+      "id": "t23",
+      "image": "t23_list.png",
+      "title": "Search Results",
+      "category": "search",
+      "layout": "list",
+      "keywords": [
+        "search",
+        "results"
+      ]
+    },
+    {
+      "id": "t24",
+      "image": "t24_cards.png",
+      "title": "Photo Gallery",
+      "category": "photos",
+      "layout": "cards",
+      "keywords": [
+        "photo",
+        "photos",
+        "gallery"
+      ]
+    },
+    {
+      "id": "t25",
+      "image": "t25_cards.png",
+      "title": "Music Player",
+      "category": "media",
+      "layout": "cards",
+      "keywords": [
+        "music",
+        "player",
+        "song"
+      ]
+    },
+    {
+      "id": "t26",
+      "image": "t26_cards.png",
+      "title": "Weather Forecast",
+      "category": "weather",
+      "layout": "cards",
+      "keywords": [
+        "weather",
+        "forecast"
+      ]
+    },
+    {
+      "id": "t27",
+      "image": "t27_list.png",
+      "title": "Support Ticket #331",
+      "category": "support",
+      "layout": "list",
+      "keywords": [
+        "ticket",
+        "support"
+      ]
+    },
+    {
+      "id": "t28",
+      "image": "t28_cards.png",
+      "title": "Quiz Results",
+      "category": "quiz",
+      "layout": "cards",
+      "keywords": [
+        "quiz",
+        "results"
+      ]
+    },
+    {
+      "id": "t29",
+      "image": "t29_document.png",
+      "title": "Meeting Transcript",
+      "category": "document",
+      "layout": "document",
+      "keywords": [
+        "meeting",
+        "transcript"
+      ]
+    },
+    {
+      "id": "t30",
+      "image": "t30_error.png",
+      "title": "System Error",
+      "category": "error",
+      "layout": "error",
+      "keywords": [
+        "error",
+        "system"
+      ]
+    }
+  ]
+}

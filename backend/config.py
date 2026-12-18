@@ -31,6 +31,7 @@ def _positive_float(name: str, default: float) -> float:
 
 
 DEEPSEEK_TIMEOUT_SECONDS = _positive_float("DEEPSEEK_TIMEOUT_SECONDS", 25.0)
+DEEPSEEK_STREAM_TIMEOUT_SECONDS = _positive_float("DEEPSEEK_STREAM_TIMEOUT_SECONDS", 120.0)
 
 
 def _folder_name(value: str) -> str:

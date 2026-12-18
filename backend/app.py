@@ -1,11 +1,13 @@
 """Local-only API for naming screenshots and appending their Markdown notes."""
 
 import asyncio
+import json
 import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from backend import config
@@ -14,6 +16,7 @@ from backend.naming import (
     NamingFailed,
     NamingTimeout,
     NamingUnavailable,
+    stream_suggestions,
     suggest,
 )
 from backend.notes import append_note
@@ -70,6 +73,19 @@ def _require_allowed_origin(request: Request) -> None:
         raise HTTPException(status_code=403, detail="Extension origin is not allowed.")
 
 
+async def _read_png(request: Request, max_bytes: int, limit_detail: str) -> bytes:
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "image/png":
+        raise HTTPException(status_code=415, detail="Expected an image/png request body.")
+    image = bytearray()
+    async for chunk in request.stream():
+        if len(image) + len(chunk) > max_bytes:
+            raise HTTPException(status_code=413, detail=limit_detail)
+        image.extend(chunk)
+    if not image.startswith(PNG_SIGNATURE):
+        raise HTTPException(status_code=400, detail="Expected a PNG image.")
+    return bytes(image)
+
+
 @app.get("/api/health")
 async def health() -> dict[str, object]:
     """Non-secret configuration summary, useful when the popup reports an error."""
@@ -89,19 +105,12 @@ async def health() -> dict[str, object]:
 @app.post("/api/suggest-name")
 async def suggest_screenshot_name(request: Request) -> dict[str, object]:
     _require_allowed_origin(request)
-    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "image/png":
-        raise HTTPException(status_code=415, detail="Expected an image/png request body.")
-
-    image = bytearray()
-    async for chunk in request.stream():
-        if len(image) + len(chunk) > config.MAX_IMAGE_BYTES:
-            raise HTTPException(status_code=413, detail="Screenshot exceeds the 10 MiB limit.")
-        image.extend(chunk)
-    if not image.startswith(PNG_SIGNATURE):
-        raise HTTPException(status_code=400, detail="Expected a PNG image.")
+    image = await _read_png(
+        request, config.MAX_IMAGE_BYTES, "Screenshot exceeds the 10 MiB limit."
+    )
 
     try:
-        result = await suggest(bytes(image))
+        result = await suggest(image)
     except NamingUnavailable as exc:
         raise HTTPException(
             status_code=503,
@@ -119,33 +128,49 @@ async def suggest_screenshot_name(request: Request) -> dict[str, object]:
         raise HTTPException(status_code=500, detail="Unexpected naming error.") from None
 
     return {
-        "suggested_names": result.names,
-        "suggested_name": result.names[0],
+        "suggested_names": result.filenames,
+        "suggested_name": result.filenames[0],
         "description": result.description,
         "tags": result.tags,
         "download_folder": config.SCREENSHOT_FOLDER,
     }
 
 
+@app.post("/api/stream-name")
+async def stream_screenshot_name(request: Request) -> StreamingResponse:
+    _require_allowed_origin(request)
+    image = await _read_png(
+        request, config.MAX_IMAGE_BYTES, "Screenshot exceeds the 10 MiB limit."
+    )
+    if not config.DEEPSEEK_API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Naming is not configured: set DEEPSEEK_API_KEY and restart the backend.",
+        )
+
+    async def events():
+        async for event in stream_suggestions(image):
+            yield json.dumps(event, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
 @app.post("/api/save-screenshot")
 async def save_screenshot(request: Request) -> dict[str, str]:
     _require_allowed_origin(request)
-    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "image/png":
-        raise HTTPException(status_code=415, detail="Expected an image/png request body.")
     requested = request.query_params.get("filename", "").strip()
     if not requested:
         raise HTTPException(status_code=422, detail="A filename is required.")
-
-    image = bytearray()
-    async for chunk in request.stream():
-        if len(image) + len(chunk) > MAX_SAVE_BYTES:
-            raise HTTPException(status_code=413, detail="Screenshot exceeds the 50 MiB save limit.")
-        image.extend(chunk)
-    if not image.startswith(PNG_SIGNATURE):
-        raise HTTPException(status_code=400, detail="Expected a PNG image.")
+    image = await _read_png(
+        request, MAX_SAVE_BYTES, "Screenshot exceeds the 50 MiB save limit."
+    )
 
     try:
-        path = await asyncio.to_thread(save_png, bytes(image), requested)
+        path = await asyncio.to_thread(save_png, image, requested)
     except OSError:
         logger.exception("Could not save a screenshot")
         raise HTTPException(status_code=500, detail="Could not write the screenshot file.") from None

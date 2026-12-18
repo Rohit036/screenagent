@@ -13,7 +13,7 @@
         <div class="logo" aria-hidden="true">▧</div>
         <div><p class="eyebrow">SCREENSHOT NOTES</p><h1>Save this moment.</h1></div>
       </header>
-      <p class="intro">Capture the visible tab or select a region, give it a name, and keep it for later.</p>
+      <p class="intro" id="intro">Capture the visible tab or select a region, give it a name, and keep it for later.</p>
       <div class="capture-options" id="capture-options">
         <button class="option" id="region" type="button">
           <span class="option-icon" aria-hidden="true">
@@ -42,6 +42,11 @@
         <div class="preview" id="preview-container">
           <div class="placeholder" id="placeholder"><span class="spinner" id="spinner" hidden></span><span id="placeholder-text">Choose region or full screenshot.</span></div>
           <img id="preview" alt="Preview of the captured tab" hidden>
+        </div>
+        <div class="live-note" id="live-note" hidden>
+          <p class="note-label">AI NOTE</p>
+          <p class="note-text" id="note-text"></p>
+          <div class="live-tags" id="live-tags" hidden></div>
         </div>
         <div class="section-heading"><span>YOUR CAPTURE</span><button class="text-button" id="retake" type="button" disabled>Retake</button></div>
         <label for="filename">File name</label>

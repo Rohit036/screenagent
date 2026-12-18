@@ -1,0 +1,61 @@
+task_id,category,config,success,keyword_hit,top_filename,keywords,valid_first,valid_final,attempts,error,ttft,total,prompt_tokens,completion_tokens,reasoning_tokens,cost
+t01,analytics,thinking_off,True,True,q4-revenue-dashboard,"['revenue', 'dashboard']",True,True,1,,1.0210203749884386,1.3695175419852603,1091,138,0,0.000114738
+t01,analytics,thinking_on,True,True,q4-revenue-dashboard,"['revenue', 'dashboard']",True,True,1,,0.6753958749759477,1.1768439169973135,1116,150,10,0.000125688
+t02,analytics,thinking_off,True,True,weekly-sales-report-dashboard,"['sales', 'report']",True,True,1,,0.6745208339998499,0.9939217920182273,1091,109,0,9.7338e-05
+t02,analytics,thinking_on,True,True,weekly-sales-report-dashboard,"['sales', 'report']",True,True,1,,0.6840120000124443,1.002234084007796,1116,108,0,0.000100488
+t03,analytics,thinking_off,True,True,monthly-expense-tracker-dashboard,"['expense', 'budget']",True,True,1,,0.6800447090063244,1.0922849999915343,1091,136,0,0.000113538
+t03,analytics,thinking_on,True,True,monthly-expense-tracker-dashboard,"['expense', 'budget']",True,True,1,,1.27609775000019,1.7001526250096504,1116,328,168,0.000232488
+t04,code,thinking_off,True,True,python-sorting-script-editor,"['python', 'script', 'code']",True,True,1,,0.9625785419775639,1.3524364579934627,1091,108,0,9.6738e-05
+t04,code,thinking_on,True,True,python-sorting-script,"['python', 'script', 'code']",True,True,1,,2.3848022500169463,2.7083333340124227,1116,428,318,0.000292488
+t05,code,thinking_off,True,True,pull-request-248-diff,"['pull', 'review', 'merge']",True,True,1,,0.6157856670033652,0.9277058340085205,1091,96,0,8.9538e-05
+t05,code,thinking_on,True,True,pull-request-248-diff,"['pull', 'review', 'merge']",True,True,1,,1.3149223749933299,1.5953458340081852,1116,303,201,0.000217488
+t06,code,thinking_off,True,True,deployment-terminal-code-review,"['deploy', 'terminal', 'shell']",True,True,1,,0.7702958330046386,1.0520589579828084,1091,88,0,8.4738e-05
+t06,code,thinking_on,True,True,deployment-terminal-code-review,"['deploy', 'terminal', 'shell']",True,True,1,,0.9754260839836206,1.25150174999726,1116,167,71,0.000135888
+t07,document,thinking_off,True,True,team-standup-notes-page,"['standup', 'meeting', 'notes']",True,True,1,,0.8793508330127224,1.1833533750032075,1091,108,0,9.6738e-05
+t07,document,thinking_on,True,True,team-standup-notes-doc,"['standup', 'meeting', 'notes']",True,True,1,,0.7582247910031583,1.0666752909892239,1116,120,10,0.000107688
+t08,document,thinking_off,True,True,banana-pancake-recipe-page,"['pancake', 'recipe']",True,True,1,,0.5477253749850206,0.8534358749748208,1091,112,0,9.9138e-05
+t08,document,thinking_on,True,True,banana-pancake-recipe-page,"['pancake', 'recipe']",True,True,1,,1.4098159580025822,1.7864395000215154,1116,309,188,0.00022108800000000004
+t09,document,thinking_off,True,True,how-the-web-works-docs,"['web', 'internet', 'article']",True,True,1,,0.7119962089927867,1.032253249984933,1091,108,0,9.6738e-05
+t09,document,thinking_on,True,True,how-the-web-works-article,"['web', 'internet', 'article']",True,True,1,,1.8071866250247695,2.0009571670088917,1116,216,110,0.000165288
+t10,email,thinking_off,True,True,webmail-inbox-four-messages,"['inbox', 'email', 'messages']",True,True,1,,0.6879251670034137,1.0014300839975476,1091,118,0,0.000102738
+t10,email,thinking_on,True,True,email-inbox-four-messages,"['inbox', 'email', 'messages']",True,True,1,,1.0132947920064908,1.3804375840118155,1116,115,0,0.000104688
+t11,chat,thinking_off,True,True,customer-chat-plan-change,"['chat', 'customer', 'conversation']",True,True,1,,0.7758523339871317,1.1372887089964934,1091,103,0,9.3738e-05
+t11,chat,thinking_on,True,True,customer-chat-plan-upgrade,"['chat', 'customer', 'conversation']",True,True,1,,0.8321117919986136,1.179048749996582,1116,110,14,0.000101688
+t12,invoice,thinking_off,True,True,invoice-1042-acme-analytics,"['invoice', 'billing']",True,True,1,,0.8022448749979958,1.1680684169987217,1091,132,0,0.000111138
+t12,invoice,thinking_on,True,True,invoice-1042-acme-analytics,"['invoice', 'billing']",True,True,1,,0.639456250006333,0.9324603750137612,1116,107,13,9.9888e-05
+t13,login,thinking_off,True,True,acme-sign-in-form,"['sign-in', 'signin', 'login']",True,True,1,,0.6732403750065714,1.0108202499977779,1091,107,0,9.613800000000001e-05
+t13,login,thinking_on,True,True,acme-sign-in-form,"['sign-in', 'signin', 'login']",True,True,1,,1.5130943330004811,1.8177742080006283,1116,161,59,0.00013228800000000002
+t14,checkout,thinking_off,True,True,checkout-payment-form,"['checkout', 'payment', 'cart']",True,True,1,,0.6457478330121376,0.9439713330066297,1091,97,0,9.0138e-05
+t14,checkout,thinking_on,True,True,checkout-payment-form,"['checkout', 'payment', 'cart']",True,True,1,,0.6716084999789018,0.9736129999801051,1116,117,17,0.000105888
+t15,pricing,thinking_off,True,True,pricing-plans-three-tiers,"['pricing', 'plans']",True,True,1,,1.0033673330035526,1.3708177910011727,1091,123,0,0.000105738
+t15,pricing,thinking_on,True,True,pricing-plans-three-tiers,"['pricing', 'plans']",True,True,1,,0.6617551249801181,0.9691379169817083,1116,107,0,9.9888e-05
+t16,settings,thinking_off,True,True,account-settings-form,"['settings', 'account']",True,True,1,,0.5783461670216639,0.9223149589961395,1091,92,0,8.713799999999999e-05
+t16,settings,thinking_on,True,True,account-settings-form,"['settings', 'account']",True,True,1,,0.6978692499978933,1.0297460420115385,1116,119,12,0.00010708799999999999
+t17,profile,thinking_off,True,True,user-profile-form,"['profile', 'user']",True,True,1,,0.7692263330100104,1.0379704170045443,1091,89,0,8.533799999999999e-05
+t17,profile,thinking_on,True,True,user-profile-form,"['profile', 'user']",True,True,1,,0.7875530419987626,1.0547109589970205,1116,160,66,0.00013168799999999998
+t18,error,thinking_off,True,True,404-page-not-found,"['404', 'not-found', 'error']",True,True,1,,0.7627871249860618,1.027011957979994,1091,84,0,8.2338e-05
+t18,error,thinking_on,True,True,404-page-not-found,"['404', 'not-found', 'error']",True,True,1,,1.2572997499955818,1.6044366660062224,1116,224,128,0.00017008800000000002
+t19,error,thinking_off,True,True,connection-failed-error-page,"['connection', 'network', 'error']",True,True,1,,1.0329789169772994,1.3494829580013175,1091,102,0,9.313799999999999e-05
+t19,error,thinking_on,True,True,connection-failed-error-page,"['connection', 'network', 'error']",True,True,1,,1.5860391250171233,1.7467122910020407,1116,431,349,0.00029428799999999997
+t20,calendar,thinking_off,True,True,december-calendar-month-view,"['calendar', 'december']",True,True,1,,0.7226163749874104,1.0230926249932963,1091,95,0,8.893800000000001e-05
+t20,calendar,thinking_on,True,True,december-month-calendar-design-sync,"['calendar', 'december']",True,True,1,,1.526499875006266,1.7892832499928772,1116,341,237,0.00024028800000000001
+t21,kanban,thinking_off,True,True,sprint-kanban-board,"['kanban', 'sprint', 'board']",True,True,1,,1.4491172920097597,1.7920209580042865,1091,99,0,9.1338e-05
+t21,kanban,thinking_on,True,True,sprint-kanban-board,"['kanban', 'sprint', 'board']",True,True,1,,1.5978418330196291,1.8551085000217427,1116,382,276,0.00026488799999999996
+t22,files,thinking_off,True,True,file-manager-folder-list,"['file', 'files', 'folder']",True,True,1,,0.6843217079876922,0.9920152499980759,1091,105,0,9.4938e-05
+t22,files,thinking_on,True,True,file-manager-folder-list,"['file', 'files', 'folder']",True,True,1,,0.7222900839988142,1.0799124169861898,1116,136,33,0.00011728799999999999
+t23,search,thinking_off,True,True,quarterly-revenue-search-results,"['search', 'results']",True,True,1,,0.7809839999827091,1.0978577909991145,1091,101,0,9.2538e-05
+t23,search,thinking_on,True,True,quarterly-revenue-report-search-results,"['search', 'results']",True,True,1,,0.7167520829825662,1.0214646669919603,1116,108,10,0.000100488
+t24,photos,thinking_off,True,True,photo-gallery-grid,"['photo', 'photos', 'gallery']",True,True,1,,0.9448667500109877,1.2304613330052234,1091,95,0,8.893800000000001e-05
+t24,photos,thinking_on,True,True,photo-gallery-placeholder-grid,"['photo', 'photos', 'gallery']",True,True,1,,1.4130818340054248,1.712934667011723,1116,306,196,0.00021928800000000002
+t25,media,thinking_off,True,True,music-player-up-next,"['music', 'player', 'song']",True,True,1,,0.7319637080072425,1.1572019580053166,1091,124,0,0.000106338
+t25,media,thinking_on,True,True,music-player-up-next,"['music', 'player', 'song']",True,True,1,,1.8864735410024878,2.1552577080146875,1116,522,406,0.000348888
+t26,weather,thinking_off,True,True,berlin-weather-forecast,"['weather', 'forecast']",True,True,1,,0.5836010829953011,0.9042831670085434,1091,108,0,9.6738e-05
+t26,weather,thinking_on,True,True,berlin-weather-forecast-19c,"['weather', 'forecast']",True,True,1,,0.7167538749927189,1.0878463329863735,1116,122,0,0.000108888
+t27,support,thinking_off,True,True,support-ticket-331-open,"['ticket', 'support']",True,True,1,,0.8092228749883361,1.1820426250051241,1091,132,0,0.000111138
+t27,support,thinking_on,True,True,support-ticket-331-open,"['ticket', 'support']",True,True,1,,1.254565458977595,1.714265874994453,1116,150,10,0.000125688
+t28,quiz,thinking_off,True,True,quiz-results-three-cards,"['quiz', 'results']",True,True,1,,1.8317659159947652,2.2664434159814846,1091,117,0,0.000102138
+t28,quiz,thinking_on,True,True,quiz-results-score-page,"['quiz', 'results']",True,True,1,,0.6842158749932423,1.0192932079953607,1116,123,15,0.000109488
+t29,document,thinking_off,True,True,meeting-transcript-docs-page,"['meeting', 'transcript']",True,True,1,,0.8218900829961058,1.138439375004964,1091,114,0,0.000100338
+t29,document,thinking_on,True,True,meeting-transcript-doc-page,"['meeting', 'transcript']",True,True,1,,0.7960375830007251,1.098608875006903,1116,122,10,0.000108888
+t30,error,thinking_off,True,True,system-error-500-page,"['error', 'system']",True,True,1,,0.6679812500078697,0.9828672080184333,1091,92,0,8.713799999999999e-05
+t30,error,thinking_on,True,True,system-500-error-page,"['error', 'system']",True,True,1,,1.6202178749954328,1.9274077079899143,1116,357,248,0.000249888
