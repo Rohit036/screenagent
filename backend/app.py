@@ -4,13 +4,14 @@ import asyncio
 import json
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from backend import config
+from backend import agent, config
 from backend.naming import (
     NamingError,
     NamingFailed,
@@ -41,6 +42,7 @@ async def lifespan(_: FastAPI):
         )
     try:
         config.NOTES_PATH.parent.mkdir(parents=True, exist_ok=True)
+        agent.ensure_files()
     except OSError:
         logger.exception("Could not create the notes folder %s", config.NOTES_PATH.parent)
     logger.info("Screenshot notes are appended to %s", config.NOTES_PATH)
@@ -62,15 +64,32 @@ app.add_middleware(
 )
 
 
+class AgentQuery(BaseModel):
+    query: str = Field(min_length=1, max_length=500)
+
+
 class NoteRequest(BaseModel):
     filename: str = Field(min_length=1, max_length=255)
     description: str = Field(min_length=1, max_length=2000)
     tags: list[str] = Field(default_factory=list, max_length=8)
 
 
-def _require_allowed_origin(request: Request) -> None:
-    if not config.ALLOWED_ORIGIN or request.headers.get("origin") != config.ALLOWED_ORIGIN:
+def _require_allowed_origin(request: Request, allow_missing: bool = False) -> None:
+    origin = request.headers.get("origin")
+    if origin is None and allow_missing:
+        return
+    if not config.ALLOWED_ORIGIN or origin != config.ALLOWED_ORIGIN:
         raise HTTPException(status_code=403, detail="Extension origin is not allowed.")
+
+
+def _screenshot_path(filename: str) -> Path:
+    name = Path(filename).name
+    if not name.lower().endswith(".png"):
+        raise HTTPException(status_code=404, detail="Screenshot not found.")
+    path = config.NOTES_PATH.parent / name
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Screenshot not found.")
+    return path
 
 
 async def _read_png(request: Request, max_bytes: int, limit_detail: str) -> bytes:
@@ -176,7 +195,88 @@ async def save_screenshot(request: Request) -> dict[str, str]:
         raise HTTPException(status_code=500, detail="Could not write the screenshot file.") from None
 
     logger.info("Saved screenshot to %s", path)
+    if config.DEEPSEEK_API_KEY:
+        try:
+            agent.start_background_triage(path.name, image)
+        except Exception:
+            logger.exception("Could not queue automatic agent triage for %s", path.name)
     return {"filename": path.name, "folder": str(path.parent)}
+
+
+@app.post("/api/agent/triage")
+async def agent_triage(request: Request) -> StreamingResponse:
+    _require_allowed_origin(request)
+    filename = request.query_params.get("filename", "").strip()
+    if not filename:
+        raise HTTPException(status_code=422, detail="A screenshot filename is required.")
+    path = _screenshot_path(filename)
+    if not config.DEEPSEEK_API_KEY:
+        raise HTTPException(status_code=503, detail="Agent is not configured: set DEEPSEEK_API_KEY.")
+    image = await asyncio.to_thread(path.read_bytes)
+
+    async def events():
+        async for event in agent.stream_agent(
+            "triage", image_bytes=image, filename=path.name
+        ):
+            yield json.dumps(event, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.post("/api/agent/search")
+async def agent_search(query: AgentQuery, request: Request) -> StreamingResponse:
+    _require_allowed_origin(request)
+    if not config.DEEPSEEK_API_KEY:
+        raise HTTPException(status_code=503, detail="Agent is not configured: set DEEPSEEK_API_KEY.")
+
+    async def events():
+        async for event in agent.stream_agent("search", query=query.query):
+            yield json.dumps(event, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.get("/api/agent/runs")
+async def agent_runs(request: Request, limit: int = 20) -> dict[str, object]:
+    _require_allowed_origin(request, allow_missing=True)
+    return agent.list_runs(max(1, min(limit, 100)))
+
+
+@app.get("/api/agent/actions")
+async def agent_actions(request: Request, limit: int = 50) -> dict[str, object]:
+    _require_allowed_origin(request, allow_missing=True)
+    return agent.list_actions(max(1, min(limit, 200)))
+
+
+@app.post("/api/agent/actions/{action_id}/undo")
+async def agent_undo(action_id: str, request: Request) -> dict[str, object]:
+    _require_allowed_origin(request)
+    result = agent.undo_action(action_id)
+    if not result.get("ok"):
+        detail = str(result.get("error", "Could not undo action."))
+        raise HTTPException(status_code=404 if "not found" in detail.lower() else 409, detail=detail)
+    return result
+
+
+@app.get("/api/agent/calendar.ics")
+async def agent_calendar() -> FileResponse:
+    if not agent.CALENDAR_PATH.exists():
+        agent.ensure_files()
+    return FileResponse(agent.CALENDAR_PATH, media_type="text/calendar")
+
+
+@app.get("/api/screenshot")
+async def screenshot(filename: str) -> FileResponse:
+    path = _screenshot_path(filename)
+    return FileResponse(path, media_type="image/png")
 
 
 @app.post("/api/notes")

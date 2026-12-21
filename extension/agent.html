@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Screenshot Agent · Screenshot Notes</title>
+    <link rel="stylesheet" href="agent.css">
+    <script src="agent.js" defer></script>
+  </head>
+  <body>
+    <main class="agent-page">
+      <header class="agent-header">
+        <div>
+          <p class="eyebrow">SCREENSHOT NOTES</p>
+          <h1>Screenshot Agent</h1>
+          <p class="subtitle">Every saved screenshot is triaged automatically. Open a run to see the reasoning, tool calls, and results. Search or review actions any time.</p>
+        </div>
+        <a class="calendar-link" href="http://127.0.0.1:8000/api/agent/calendar.ics" target="_blank" rel="noreferrer">Open calendar.ics</a>
+      </header>
+
+      <section class="panel">
+        <div class="section-head">
+          <div>
+            <h2>Recent runs</h2>
+            <p class="panel-note">The agent runs after every saved snip. No-action screenshots are logged too, so nothing is processed invisibly.</p>
+          </div>
+          <button class="refresh" id="refresh-runs" type="button">Refresh</button>
+        </div>
+        <div class="runs-list" id="runs-list"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Ask my screenshots</h2>
+        <p class="panel-note">Search the descriptions and tags in screenshot-notes.md by describing what you remember.</p>
+        <form class="search-form" id="search-form">
+          <input id="search-input" type="text" autocomplete="off" placeholder="e.g. the green dashboard with KPI cards" maxlength="500">
+          <button class="primary" id="search-button" type="submit">Search</button>
+        </form>
+        <div class="trace" id="search-trace"></div>
+        <div class="results" id="search-results"></div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <div>
+            <h2>Action log</h2>
+            <p class="panel-note">All calendar events, places, and tasks the agent created. Undo keeps the record but removes the action from the live files.</p>
+          </div>
+          <a class="calendar-link small" href="http://127.0.0.1:8000/api/agent/calendar.ics" target="_blank" rel="noreferrer">calendar.ics</a>
+        </div>
+        <div class="actions-list" id="actions-list"></div>
+      </section>
+    </main>
+  </body>
+</html>

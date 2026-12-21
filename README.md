@@ -7,40 +7,46 @@ screenshot as a PNG. The local backend writes every saved screenshot into a sing
 folder and appends a matching entry to a Markdown log there, so the archive stays
 searchable. Both live in `~/Downloads/Screenshot Notes/` by default.
 
-Everything except the naming call stays on your machine: the extension talks to a
-local FastAPI backend on `127.0.0.1:8000`, only that backend sends the screenshot to
-the DeepSeek API, and the Markdown notes file is written locally by the backend.
+It also has an **Agent mode**: a saved snip can be processed by a tool-calling agent
+that creates calendar events, saves places and tasks, and can search the screenshot
+archive from a remembered description. Everything except the DeepSeek calls stays on
+your machine: the extension talks to a local FastAPI backend on `127.0.0.1:8000`, only
+that backend sends the screenshot/text to the DeepSeek API, and the Markdown notes and
+agent action files are written locally by the backend.
 
 ## How it works
 
 1. Open the popup from the toolbar icon or with the keyboard shortcut.
-2. Choose **Select region** or **Full screenshot** with the two icon buttons.
+2. Choose **Select region**, **Full screenshot**, or **Agent & logs** (view runs and search the archive).
 3. Both choices capture the visible tab immediately. **Full screenshot** continues in
    the popup. **Select region** opens a dedicated crop window over the captured image;
    drag an area and press **Use selection** to crop it locally at native resolution.
    The crop window then closes and the usual review UI opens in a fresh popup-sized
    window (Chrome does not allow the toolbar popup to be reopened programmatically).
 4. The review window POSTs the chosen image (full tab or cropped region) to
-   `http://127.0.0.1:8000/api/stream-name` and reads a newline-delimited stream of events.
+   `http://127.0.0.1:8000/api/suggest-name` and waits for the validated JSON response.
 5. The popup downscales a copy of the image so its longest edge is 1440 px, then POSTs
    that copy; the full-resolution image is kept for preview and download.
 6. The backend checks the extension origin, media type, PNG signature, and size, then
    asks DeepSeek (`deepseek-flash`, vision-enabled) for one JSON object matching the
-   schema: description, tags, and three filenames. Description tokens stream into the
-   popup's read-only AI NOTE panel as they arrive.
-7. When the object is complete it is validated (JSON, Pydantic schema, filename/tag
-   checks). On failure the backend retries once with the validation error and streams
-   the retry; tags and filename chips are filled only from the validated result.
+   schema: description, tags, and three filenames.
+7. The completed object is validated (JSON, Pydantic schema, filename/tag checks). On
+   failure the backend retries once with the validation error; only the validated result
+   returns filename suggestions. The description and tags are kept for the notes log.
 8. Names are cleaned and de-duplicated on the server (lowercase, hyphenated, no
    extension), then sanitized again in the popup (illegal characters, trailing dots,
    Windows reserved names such as `CON`). The first name fills the field and the others
-   appear as clickable chips. The description and tags are displayed read-only.
+   appear as clickable chips. Description and tags are not displayed in the popup.
 9. You pick, review, or edit the name and press **Save screenshot**. The popup POSTs
    the full-resolution PNG to `http://127.0.0.1:8000/api/save-screenshot`; the backend
    writes it into the notes folder (uniquifying the filename) and returns the name.
 10. The popup then appends one entry (actual filename, description, tags, timestamp)
     to the single Markdown file in the same folder. There are no sidecar files per
     screenshot and no Chrome download entry.
+11. Saving also queues **automatic agent triage** in the backend; the popup does not
+    open the Agent tab. Use **Agent & logs** in the capture chooser (or open the Agent
+    tab later) to inspect recent runs, their traces, and the undoable action log. See
+    [Agent mode](#agent-mode).
 
 If naming fails for any reason, the capture is kept and you can still edit the
 fallback name and save it.
@@ -127,14 +133,14 @@ The shortcut is `Ctrl+Shift+Y`. If it conflicts with another shortcut, rebind it
 | `DEEPSEEK_API_KEY` | yes | – | DeepSeek API key used for vision naming |
 | `DEEPSEEK_MODEL` | no | `deepseek-flash` | Must be a vision-capable model (`deepseek-v4-pro` is text-only) |
 | `DEEPSEEK_BASE_URL` | no | `https://api.deepseek.com` | OpenAI-compatible endpoint |
-| `DEEPSEEK_TIMEOUT_SECONDS` | no | `25` | Backend timeout for one legacy non-streaming naming request |
-| `DEEPSEEK_STREAM_TIMEOUT_SECONDS` | no | `120` | Backend timeout for one streaming/thinking attempt |
+| `DEEPSEEK_TIMEOUT_SECONDS` | no | `25` | Backend timeout for one non-streaming naming request (used by the popup) |
+| `DEEPSEEK_STREAM_TIMEOUT_SECONDS` | no | `120` | Backend timeout for one streaming/thinking attempt (benchmark path) |
 | `SCREENSHOT_FOLDER` | no | `Screenshot Notes` | Folder under Downloads where the backend writes the PNGs and the log |
 | `SCREENSHOT_NOTES_PATH` | no | `~/Downloads/<SCREENSHOT_FOLDER>/screenshot-notes.md` | Full path to the Markdown log; PNGs are written beside it |
 
-The popup aborts the stream after 60 seconds. The backend uses
-`DEEPSEEK_STREAM_TIMEOUT_SECONDS` for streaming requests and `DEEPSEEK_TIMEOUT_SECONDS`
-for the legacy non-streaming endpoint.
+The popup aborts a naming request after 30 seconds. The backend uses
+`DEEPSEEK_TIMEOUT_SECONDS` for non-streaming naming and `DEEPSEEK_STREAM_TIMEOUT_SECONDS`
+for the streaming benchmark path.
 
 ## Behaviour and limits
 
@@ -145,18 +151,13 @@ for the legacy non-streaming endpoint.
 - **Multiple suggestions**: DeepSeek returns three distinct names, best first. The
   first fills the input; the rest are clickable chips. The backend ignores duplicates
   and caps the list at three.
-- **Streaming AI note**: description deltas are rendered in a read-only AI NOTE panel
-  while the model is still generating. Tags and filename chips appear when the validated
-  payload is complete. Partial text from a failed attempt is cleared before the retry.
-- **Demo pacing**: for recordings, `DEMO_PACING` at the top of `extension/popup.js` is
-  enabled by default and reveals the streamed description at about 70 chars/second. Set
-  `enabled: false` (or lower `charsPerSecond`) and reload the extension to restore normal
-  speed. This is a display-only delay; the backend stream and benchmark are unchanged.
 - **Schema validation**: every completed reply must be a JSON object matching the
   schema (description of 10-600 characters, 3-5 tags, exactly 3 filenames) plus the
   filename/tag safety checks. A failed validation triggers exactly one retry that
   includes the validation error; a second failure shows an error and leaves the editable
   `screenshot` fallback.
+- **Naming display**: the popup shows only the three validated filename suggestions; the
+  description and tags are still written to the Markdown notes log but are not shown.
 - **Thinking configurations**: the app uses thinking off. The benchmark also runs
   thinking on (default effort) for comparison; see the baseline section below.
 - **Region selection**: cropping happens locally in a dedicated extension window with
@@ -217,7 +218,8 @@ are included in cost and latency.
 - Pricing basis: off-peak list prices on 2026-12-17 (peak/off-peak rates are in the
   report); costs include all attempts and image tokens.
 - TTFT is the first streamed description delta; total is the complete call including
-  validation and any retry.
+  validation and any retry. The benchmark path still uses the streaming endpoint; the
+  popup currently uses the validated non-streaming endpoint and does not display notes.
 - Result files: [`benchmarks/results/latest.md`](benchmarks/results/latest.md) (also a
   timestamped JSON/CSV report) and the runner in
   [`benchmarks/run_benchmark.py`](benchmarks/run_benchmark.py). Regenerate the images
@@ -225,6 +227,72 @@ are included in cost and latency.
 - Both configurations reached 30/30 success. Thinking off was faster, cheaper, and had
   no schema retries; thinking on needed two validation retries and cost about 30% more
   per 100 captures.
+
+## Agent mode
+
+Agent mode is additive: the naming/save flow above is unchanged. Triage runs
+automatically after **every saved screenshot**; the popup closes as usual and the Agent
+tab is not opened automatically. **Agent & logs** in the capture chooser opens the Agent
+tab to inspect the recent runs, search the archive, and see the action log. The manual
+`/api/agent/triage` endpoint remains available but no longer needs a UI button.
+
+### Triage tools
+
+The agent calls DeepSeek with tool definitions and executes the tools itself; every tool
+call and result is shown. The provider-visible tools are:
+
+| Tool | What it creates | Errors handled as tool results |
+|---|---|---|
+| `create_calendar_event` | An event in `Downloads/Screenshot Notes/agent/calendar.ics` | Missing/invalid start or end, end before start, unknown timezone, duplicate active event for the same screenshot |
+| `save_place` | A place in `agent/places.md`, with a Google Maps link | Empty name, duplicate active place for the same screenshot |
+| `save_task` | A task/reminder in `agent/tasks.md` | Empty title, duplicate active task for the same screenshot |
+| `search_screenshots` | Ranked matches from `screenshot-notes.md` (description, tags, filename) | Empty query, no archive, no matches |
+
+The triage prompt uses a small taxonomy — event, place, task, reference, unknown — and
+allows multi-label decisions (a concert flyer can create both a calendar event and a
+place). The screenshot's visible date/time is required before an event is created; the
+agent is instructed not to invent dates, times, or addresses. The tools validate their
+arguments and return helpful errors instead of throwing.
+
+### Loop, trace, and undo
+
+The backend runs a tool-calling loop up to 6 steps. Each model call includes the full
+message history: the user screenshot/query, every assistant tool call, and every tool
+result. Every automatic triage run is stored in `agent/runs.json`. In the **Recent runs**
+section of the Agent tab, each run can be expanded to display, in order:
+
+- the assistant's short reasoning for the step,
+- each tool call with its arguments,
+- each tool result or error,
+- the final answer.
+
+No-action runs (reference screenshots) are logged too, so the agent's decisions are
+visible without checking each screenshot. The Agent tab auto-refreshes while a run is
+still running. Actions are auto-executed, but every action is recorded in
+`Downloads/Screenshot Notes/agent/actions.json` and shown in the Action log with an
+**Undo** button. Undoing removes the action from the live `.ics`, places, and tasks files
+but keeps the record (status `undone`) in the log. Active duplicate actions for the same
+screenshot are rejected by the tools, so refreshing the Agent tab does not create a second
+copy. This is a local `.ics` workflow; no Google Calendar OAuth is involved. Import
+`agent/calendar.ics` into your calendar app when you want the events there. The maps
+link is generated but not opened automatically.
+
+### Search
+
+`search_screenshots` ranks the existing Markdown entries by description, tags, and
+filename using BM25-style lexical scoring. The model may call it several times with
+different phrasings; the Agent tab shows each search step and renders the unique matches
+as cards with thumbnails, filename, description, tags, and saved date. Search results
+come from the local backend; only the query and the matching archive text are sent to
+DeepSeek as part of the agent conversation.
+
+### Files
+
+Everything agent-related lives under `agent/` beside the screenshots:
+`runs.json` (the trace log for every saved screenshot), `actions.json` (the undo/audit
+log), `calendar.ics`, `places.md`, and `tasks.md`.
+`agent_samples/` contains three synthetic demo snips: an event flyer, a place card, and
+a reminder card.
 
 ## Privacy and data flow
 
@@ -234,16 +302,22 @@ are included in cost and latency.
   temporarily in the extension's local storage so the crop window can load it; it is
   cleared on cancel or on the next normal popup open.
 - Only a **downscaled copy** (at most 1440 px on its longest edge) is sent to the
-  DeepSeek API (`api.deepseek.com`) to generate the names, description, and tags. The
-  full-resolution image stays on your machine.
+  DeepSeek API (`api.deepseek.com`) to generate the names, description, and tags for the
+  naming flow. Agent triage sends the **saved full-resolution screenshot** to DeepSeek so
+  it can read dates and details; the screenshot search sends the query and the matching
+  archive text to DeepSeek as part of the agent conversation. The full-resolution image
+  otherwise stays on your machine.
   Screenshots can contain sensitive information; DeepSeek's data-handling terms apply
   to anything you capture while a key is configured. If that is not acceptable, leave
   `DEEPSEEK_API_KEY` unset — the extension falls back to an editable `screenshot` name.
-- The description and tags returned by DeepSeek are streamed into a read-only AI NOTE
-  panel and written to the local notes file; they are not editable. Page titles and URLs
-  are not captured or sent.
-- The backend does not intentionally log image bytes, descriptions, or tags. Keep the
-  development server bound to `127.0.0.1` and do not expose port 8000 to a network.
+- The description and tags returned by DeepSeek are written to the local notes file and
+  are not displayed in the popup. Every saved screenshot is automatically sent in full
+  resolution to DeepSeek for agent triage when a key is configured. Agent actions,
+  calendar/place/task files, run traces, and the undo log are written only on your
+  machine. Page titles and URLs are not captured or sent.
+- The backend stores agent run traces and action logs locally under the agent folder; it
+  does not intentionally log image bytes. Keep the development server bound to
+  `127.0.0.1` and do not expose port 8000 to a network.
 - The `Origin` check is a development safeguard against other web origins, not
   authentication: a non-browser client can forge the header. The real boundary is the
   localhost binding.
@@ -260,11 +334,18 @@ are included in cost and latency.
 | `DeepSeek timed out` (504) | Slow network or upstream; raise `DEEPSEEK_TIMEOUT_SECONDS`, then Retry. |
 | `Could not save the screenshot` | The backend is not running or cannot write to the folder. Check the backend log, `/api/health`, and folder permissions; then retry. |
 | `note could not be appended` | The notes file or its folder is not writable; set `SCREENSHOT_NOTES_PATH` to a writable location and restart. The screenshot itself is still saved. |
+| Agent & logs shows no recent run after saving | The backend may not be running the new version, or `DEEPSEEK_API_KEY` is unset. Restart the backend, save again, and check `agent/runs.json`. |
+| `Could not load runs: HTTP 404` | The running backend is older than the extension (no `/api/agent/runs` endpoint). Restart the backend. |
+| `Could not load the action log: HTTP 403` | An old backend rejected the read-only log request because it lacked an `Origin` header. Restart the backend; the current read-only log endpoints allow a missing Origin but still reject a wrong one. If it persists, check `SCREENSHOT_EXTENSION_ID`. |
 | No `.md` file after saving | Restart the backend and reload the extension, then check `notes_path` from `/api/health`. The note is only appended after the PNG is successfully written. |
 | `Capture failed` | Restricted page, or the shortcut/browser cannot capture; try another tab. |
 | Region window does not open | Reload the extension so the new `storage`/`unlimitedStorage` permissions apply, then retry. |
 | Crop window is blank | The pending capture was cleared; close it and capture again. |
 | `Response failed validation after one retry` | The model still did not satisfy the schema. Retry the suggestion or save with the editable fallback; check the backend log for the validation error. No note is written for an invalid result. |
+| Agent tab says `Agent is not configured` | `DEEPSEEK_API_KEY` is missing or the backend was not restarted after setting it. |
+| Agent trace shows `Agent model timed out` / `Could not reach the agent model` | Check network/API status, then rerun triage or search. |
+| Agent creates no action for a clear event | The date/time may have been missing or ambiguous; the tool refuses to invent it. Check the trace and the action log. |
+| Undo says action not found/already undone | The action log is in `agent/actions.json`; refresh the Agent tab. Undone actions stay in the log. |
 | Popup still shows old text | Reload the extension at `chrome://extensions` after editing its files. |
 | Port 8000 already in use | Stop the other process, or use another port and update `STREAM_URL`, `NOTES_URL`, `SAVE_URL` in `popup.js` and `host_permissions`. |
 
@@ -272,16 +353,19 @@ are included in cost and latency.
 
 ```
 backend/
-  app.py       HTTP API: naming, streaming, PNG save, notes append, /api/health
+  app.py       HTTP API: naming, streaming, agent endpoints, PNG save, notes, /api/health
   config.py    .env + environment configuration
-  naming.py    DeepSeek vision call, JSON schema validation, one retry, streaming
+  naming.py    DeepSeek vision call, JSON schema validation, one retry, streaming path
   notes.py     single append-only Markdown notes log
   screenshots.py  writes full-resolution PNGs beside the notes log
+  agent.py     tool-calling loop, tools, local .ics/places/tasks store, undo, MD search
 extension/
   manifest.json  MV3 manifest, permissions, shortcut, icons
-  popup.html/css/js  capture choice, streaming note, suggestion, preview, save
+  popup.html/css/js  capture choice, suggestions, preview, save, Agent & logs entry
   crop.html/css/js   local region-selection crop window
+  agent.html/css/js  recent runs/traces, screenshot search, action/undo log
   icons/         16/32/48/128 px icons
+agent_samples/    synthetic event/place/task snips for the agent demo
 benchmarks/
   generate_tasks.py  creates the 30 synthetic screenshots and tasks.json
   run_benchmark.py   runs both configurations and writes results/
@@ -297,10 +381,13 @@ requirements.txt  runtime dependencies
   edit the name, save twice with the same name, confirm both entries (with the
   uniquified filename) appear in the notes file, stop the backend and confirm the
   fallback save works, then retry with the backend running.
-- `backend/naming.py` is the only place that talks to DeepSeek; `clean_stem`,
-  `validate_payload`, and `stream_suggestions` can be exercised independently of the
-  network.
+- `backend/naming.py` handles naming; `backend/agent.py` handles automatic background
+  triage, tool-calling, local actions, `.ics` generation, undo, run logs, and search.
+  `clean_stem`, `validate_payload`, and `stream_suggestions` can be exercised
+  independently of the network.
 - The benchmark is described in [`benchmarks/README.md`](benchmarks/README.md); regenerate
   the frozen set with `benchmarks/generate_tasks.py` and run
   `benchmarks/run_benchmark.py`.
 - DeepSeek vision reference: <https://api-docs.deepseek.com/guides/vision/>.
+- Agent uses the same DeepSeek model with tool calling; tool definitions, local action
+  storage, `.ics` generation, BM25 search, and undo are in `backend/agent.py`.
