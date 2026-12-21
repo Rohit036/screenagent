@@ -2,7 +2,11 @@
 
 import re
 import threading
+from functools import lru_cache
+from io import BytesIO
 from pathlib import Path
+
+from PIL import Image
 
 from backend.config import NOTES_PATH
 
@@ -39,3 +43,26 @@ def save_png(data: bytes, requested: str) -> Path:
             except FileExistsError:
                 continue
     raise OSError("Could not choose a free filename.")
+
+
+@lru_cache(maxsize=128)
+def _render_thumbnail(path_text: str, mtime_ns: int, width: int) -> bytes:
+    with Image.open(path_text) as image:
+        image.load()
+        if image.mode in ("RGBA", "LA", "P"):
+            rgba = image.convert("RGBA")
+            background = Image.new("RGB", rgba.size, "white")
+            background.paste(rgba, mask=rgba.split()[-1])
+            image = background
+        else:
+            image = image.convert("RGB")
+        image.thumbnail((width, width), Image.Resampling.LANCZOS)
+        buffer = BytesIO()
+        image.save(buffer, format="JPEG", quality=82, optimize=True)
+        return buffer.getvalue()
+
+
+def thumbnail_bytes(path: Path, width: int) -> bytes:
+    """Return a cached JPEG thumbnail for a screenshot."""
+    stat = path.stat()
+    return _render_thumbnail(str(path), stat.st_mtime_ns, width)

@@ -2,6 +2,7 @@ const API = "http://127.0.0.1:8000";
 
 const runsList = document.querySelector("#runs-list");
 const refreshRuns = document.querySelector("#refresh-runs");
+const runFilters = document.querySelector("#run-filters");
 const searchForm = document.querySelector("#search-form");
 const searchInput = document.querySelector("#search-input");
 const searchButton = document.querySelector("#search-button");
@@ -9,6 +10,8 @@ const searchTrace = document.querySelector("#search-trace");
 const searchResults = document.querySelector("#search-results");
 const actionsList = document.querySelector("#actions-list");
 const seenSearchResults = new Set();
+const ACTION_TOOLS = new Set(["create_calendar_event", "save_place", "save_task"]);
+let activeRunFilter = "all";
 
 function make(tag, className, text) {
   const node = document.createElement(tag);
@@ -42,10 +45,11 @@ function renderMatches(matches) {
     const link = document.createElement("a");
     const image = document.createElement("img");
     const thumbnail = typeof match.thumbnail_url === "string" ? `${API}${match.thumbnail_url}` : "";
+    const full = typeof match.full_url === "string" ? `${API}${match.full_url}` : thumbnail;
     image.src = thumbnail;
     image.alt = match.filename || "Screenshot";
     image.loading = "lazy";
-    link.href = thumbnail;
+    link.href = full;
     link.target = "_blank";
     link.rel = "noreferrer";
     link.append(image);
@@ -133,15 +137,34 @@ async function readEvents(response, onEvent) {
   if (buffer.trim()) onEvent(JSON.parse(buffer.trim()));
 }
 
+function runActionCount(run) {
+  let count = 0;
+  for (const event of run.events || []) {
+    if (
+      event.type === "tool_result" &&
+      ACTION_TOOLS.has(event.name) &&
+      event.result?.ok !== false
+    ) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 function renderRun(run) {
   const card = make("article", "run-card");
   if (run.filename) {
+    const link = document.createElement("a");
+    link.href = `${API}/api/screenshot?filename=${encodeURIComponent(run.filename)}`;
+    link.target = "_blank";
+    link.rel = "noreferrer";
     const image = document.createElement("img");
-    image.src = `${API}/api/screenshot?filename=${encodeURIComponent(run.filename)}`;
+    image.src = `${API}/api/thumbnail?width=400&filename=${encodeURIComponent(run.filename)}`;
     image.alt = run.filename;
     image.loading = "lazy";
     image.addEventListener("error", () => image.remove());
-    card.append(image);
+    link.append(image);
+    card.append(link);
   }
 
   const main = make("div", "run-main");
@@ -149,6 +172,10 @@ function renderRun(run) {
   title.append(document.createTextNode(run.filename || "Screenshot"));
   const statusClass = run.status === "failed" ? "failed" : run.status === "running" ? "running" : "";
   title.append(make("span", `status-badge ${statusClass}`, run.status || "unknown"));
+  if (run.status !== "running") {
+    const actions = runActionCount(run);
+    title.append(make("span", "run-actions-badge", actions === 0 ? "No action" : `${actions} action${actions === 1 ? "" : "s"}`));
+  }
   main.append(title);
 
   const meta = [];
@@ -186,17 +213,24 @@ async function loadRuns() {
     runsTimer = null;
   }
   try {
-    const response = await fetch(`${API}/api/agent/runs?limit=20`);
+    const response = await fetch(`${API}/api/agent/runs?limit=50`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
-    const runs = Array.isArray(data.runs) ? data.runs : [];
+    const allRuns = Array.isArray(data.runs) ? data.runs : [];
+    const runs = allRuns.filter((run) => {
+      if (activeRunFilter === "actions") return runActionCount(run) > 0;
+      if (activeRunFilter === "none") return runActionCount(run) === 0;
+      return true;
+    });
     runsList.replaceChildren();
-    if (!runs.length) {
+    if (!allRuns.length) {
       runsList.append(make("div", "empty", "No runs yet. Save a snip; the agent runs automatically."));
+    } else if (!runs.length) {
+      runsList.append(make("div", "empty", "No runs match this filter."));
     } else {
       for (const run of runs) runsList.append(renderRun(run));
     }
-    if (runs.some((run) => run.status === "running")) {
+    if (allRuns.some((run) => run.status === "running")) {
       runsTimer = setTimeout(async () => {
         await loadRuns();
         await loadActions();
@@ -314,7 +348,15 @@ searchForm.addEventListener("submit", async (event) => {
 });
 
 refreshRuns.addEventListener("click", () => loadRuns());
+runFilters.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-filter]");
+  if (!button) return;
+  activeRunFilter = button.dataset.filter || "all";
+  for (const item of runFilters.querySelectorAll("button")) {
+    item.classList.toggle("active", item === button);
+  }
+  loadRuns();
+});
 
 loadRuns();
 loadActions();
-searchInput.focus();

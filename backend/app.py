@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from backend import agent, config
@@ -21,7 +21,7 @@ from backend.naming import (
     suggest,
 )
 from backend.notes import append_note
-from backend.screenshots import MAX_SAVE_BYTES, save_png
+from backend.screenshots import MAX_SAVE_BYTES, save_png, thumbnail_bytes
 
 logger = logging.getLogger(__name__)
 
@@ -277,6 +277,18 @@ async def agent_calendar() -> FileResponse:
 async def screenshot(filename: str) -> FileResponse:
     path = _screenshot_path(filename)
     return FileResponse(path, media_type="image/png")
+
+
+@app.get("/api/thumbnail")
+async def thumbnail(filename: str, width: int = 400) -> Response:
+    path = _screenshot_path(filename)
+    width = max(100, min(width, 800))
+    try:
+        data = await asyncio.to_thread(thumbnail_bytes, path, width)
+    except Exception:
+        logger.exception("Could not create a thumbnail for %s", filename)
+        raise HTTPException(status_code=500, detail="Could not create the thumbnail.") from None
+    return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
 
 
 @app.post("/api/notes")

@@ -3,7 +3,7 @@ const NOTES_URL = "http://127.0.0.1:8000/api/notes";
 const SAVE_URL = "http://127.0.0.1:8000/api/save-screenshot";
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_NAMING_EDGE = 1440;
-const CROP_WINDOW = { type: "popup", width: 1100, height: 820 };
+const CROP_WINDOW = { type: "popup", width: 820, height: 620 };
 
 const preview = document.querySelector("#preview");
 const placeholder = document.querySelector("#placeholder");
@@ -14,7 +14,7 @@ const intro = document.querySelector("#intro");
 const review = document.querySelector("#review");
 const regionButton = document.querySelector("#region");
 const fullButton = document.querySelector("#full");
-const searchSnipsButton = document.querySelector("#search-snips");
+const agentLogsButton = document.querySelector("#agent-logs");
 const filename = document.querySelector("#filename");
 const suggestions = document.querySelector("#suggestions");
 const status = document.querySelector("#status");
@@ -48,7 +48,7 @@ function setBusy(value) {
   retry.disabled = value || closing;
   regionButton.disabled = value || closing;
   fullButton.disabled = value || closing;
-  searchSnipsButton.disabled = value || closing;
+  agentLogsButton.disabled = value || closing;
   cancel.disabled = closing;
 }
 
@@ -412,13 +412,15 @@ async function saveScreenshot() {
 }
 
 save.addEventListener("click", () => saveScreenshot());
-searchSnipsButton.addEventListener("click", async () => {
+async function openAgentLogs() {
   try {
     await chrome.tabs.create({ url: chrome.runtime.getURL("agent.html") });
     window.close();
   } catch (error) {
     setStatus(`Could not open the agent: ${error.message}`, true);
   }
-});
+}
+
+agentLogsButton.addEventListener("click", openAgentLogs);
 
 init();

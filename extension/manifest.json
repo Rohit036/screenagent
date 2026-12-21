@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Screenshot Notes",
-  "version": "0.10.0",
+  "version": "0.12.0",
   "description": "Capture, name, log, and act on screenshots with a local AI agent.",
   "permissions": ["activeTab", "storage", "unlimitedStorage"],
   "host_permissions": ["http://127.0.0.1:8000/*"],

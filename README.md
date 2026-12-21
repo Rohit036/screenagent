@@ -17,7 +17,7 @@ agent action files are written locally by the backend.
 ## How it works
 
 1. Open the popup from the toolbar icon or with the keyboard shortcut.
-2. Choose **Select region**, **Full screenshot**, or **Agent & logs** (view runs and search the archive).
+2. Choose **Select region** or **Full screenshot**.
 3. Both choices capture the visible tab immediately. **Full screenshot** continues in
    the popup. **Select region** opens a dedicated crop window over the captured image;
    drag an area and press **Use selection** to crop it locally at native resolution.
@@ -44,8 +44,8 @@ agent action files are written locally by the backend.
     to the single Markdown file in the same folder. There are no sidecar files per
     screenshot and no Chrome download entry.
 11. Saving also queues **automatic agent triage** in the backend; the popup does not
-    open the Agent tab. Use **Agent & logs** in the capture chooser (or open the Agent
-    tab later) to inspect recent runs, their traces, and the undoable action log. See
+    open the Agent tab. Use the permanent **Agent & logs** link in the popup footer to
+    inspect recent runs, their traces, and the undoable action log. See
     [Agent mode](#agent-mode).
 
 If naming fails for any reason, the capture is kept and you can still edit the
@@ -54,7 +54,7 @@ fallback name and save it.
 ## Requirements
 
 - Google Chrome
-- Python 3.10 or newer
+- Python 3.10 or newer (dependencies include Pillow for cached thumbnails)
 - A DeepSeek API key from <https://platform.deepseek.com/api_keys>
 
 ## Setup (macOS / Linux)
@@ -232,8 +232,9 @@ are included in cost and latency.
 
 Agent mode is additive: the naming/save flow above is unchanged. Triage runs
 automatically after **every saved screenshot**; the popup closes as usual and the Agent
-tab is not opened automatically. **Agent & logs** in the capture chooser opens the Agent
-tab to inspect the recent runs, search the archive, and see the action log. The manual
+tab is not opened automatically. The permanent **Agent & logs** link in the popup footer
+opens the Agent tab to inspect recent runs, search the archive, and see the action log.
+The manual
 `/api/agent/triage` endpoint remains available but no longer needs a UI button.
 
 ### Triage tools
@@ -258,8 +259,9 @@ arguments and return helpful errors instead of throwing.
 
 The backend runs a tool-calling loop up to 6 steps. Each model call includes the full
 message history: the user screenshot/query, every assistant tool call, and every tool
-result. Every automatic triage run is stored in `agent/runs.json`. In the **Recent runs**
-section of the Agent tab, each run can be expanded to display, in order:
+result. Every automatic triage run is stored in `agent/runs.json`. The **Recent runs**
+section of the Agent tab can be filtered by **All / Actions only / No action** and shows
+an action-count badge per run. Each run can be expanded to display, in order:
 
 - the assistant's short reasoning for the step,
 - each tool call with its arguments,
@@ -268,7 +270,9 @@ section of the Agent tab, each run can be expanded to display, in order:
 
 No-action runs (reference screenshots) are logged too, so the agent's decisions are
 visible without checking each screenshot. The Agent tab auto-refreshes while a run is
-still running. Actions are auto-executed, but every action is recorded in
+still running. Run cards and search results use cached JPEG thumbnails from the backend;
+click a thumbnail to open the full PNG. The page no longer focuses the search box on
+load, so Recent runs is the landing view. Actions are auto-executed, but every action is recorded in
 `Downloads/Screenshot Notes/agent/actions.json` and shown in the Action log with an
 **Undo** button. Undoing removes the action from the live `.ics`, places, and tasks files
 but keeps the record (status `undone`) in the log. Active duplicate actions for the same
@@ -282,7 +286,8 @@ link is generated but not opened automatically.
 `search_screenshots` ranks the existing Markdown entries by description, tags, and
 filename using BM25-style lexical scoring. The model may call it several times with
 different phrasings; the Agent tab shows each search step and renders the unique matches
-as cards with thumbnails, filename, description, tags, and saved date. Search results
+as cards with thumbnails, filename, description, tags, and saved date. Click a card's
+thumbnail to open the full-resolution image. Search results
 come from the local backend; only the query and the matching archive text are sent to
 DeepSeek as part of the agent conversation.
 

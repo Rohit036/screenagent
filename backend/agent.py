@@ -680,7 +680,8 @@ def _search(query: str, limit: int) -> dict[str, Any]:
                 "tags": entry["tags"],
                 "saved": entry["saved"],
                 "score": round(score, 3),
-                "thumbnail_url": "/api/screenshot?filename=" + quote(entry["filename"]),
+                "thumbnail_url": "/api/thumbnail?width=400&filename=" + quote(entry["filename"]),
+                "full_url": "/api/screenshot?filename=" + quote(entry["filename"]),
             }
         )
     return {

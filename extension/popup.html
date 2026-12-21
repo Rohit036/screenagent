@@ -35,15 +35,6 @@
           </span>
           <span class="option-text"><span class="option-title">Full screenshot</span><span class="option-note">Visible tab</span></span>
         </button>
-        <button class="option option-wide" id="search-snips" type="button">
-          <span class="option-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-              <circle cx="11" cy="11" r="6.5"/>
-              <path d="m16 16 4 4"/>
-            </svg>
-          </span>
-          <span class="option-text"><span class="option-title">Agent &amp; logs</span><span class="option-note">Search screenshots and review runs</span></span>
-        </button>
       </div>
       <div class="status" id="status" role="status" aria-live="polite">Choose an option.</div>
       <button class="retry" id="retry" type="button" hidden>Retry suggestion</button>
@@ -63,6 +54,7 @@
         </div>
       </div>
       <p class="footer"><span class="dot"></span> SAVED TO YOUR SCREENSHOT NOTES FOLDER</p>
+      <button class="text-button footer-logs" id="agent-logs" type="button" title="Open Agent logs in a new tab (save the current snip first to keep it)">Agent &amp; logs</button>
     </main>
   </body>
 </html>

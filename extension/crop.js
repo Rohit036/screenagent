@@ -6,7 +6,7 @@ const use = document.querySelector("#use");
 const cancel = document.querySelector("#cancel");
 
 const MIN_SELECTION = 5;
-const REVIEW_WINDOW = { type: "popup", width: 400, height: 700 };
+const REVIEW_WINDOW = { type: "popup", width: 400, height: 650 };
 let start = null;
 let selection = null;
 
