@@ -1,4 +1,4 @@
-const API = "http://127.0.0.1:8000";
+const API = window.SCREENSHOT_API_BASE || "http://127.0.0.1:8000";
 
 const runsList = document.querySelector("#runs-list");
 const refreshRuns = document.querySelector("#refresh-runs");
@@ -9,9 +9,26 @@ const searchButton = document.querySelector("#search-button");
 const searchTrace = document.querySelector("#search-trace");
 const searchResults = document.querySelector("#search-results");
 const actionsList = document.querySelector("#actions-list");
+const navButtons = Array.from(document.querySelectorAll("button[data-panel]"));
+const panels = Array.from(document.querySelectorAll("[data-panel-content]"));
+const runsSummary = document.querySelector("#runs-summary");
+const openSettingsButton = document.querySelector("#open-settings");
+const actionsSummary = document.querySelector("#actions-summary");
+const searchTraceDetails = document.querySelector("#search-trace-details");
+const searchEmpty = document.querySelector("#search-empty");
+const navRunCount = document.querySelector("#nav-run-count");
+const navActionCount = document.querySelector("#nav-action-count");
+const statRuns = document.querySelector("#stat-runs");
+const statActionRuns = document.querySelector("#stat-action-runs");
+const statActiveActions = document.querySelector("#stat-active-actions");
+const statUndone = document.querySelector("#stat-undone");
 const seenSearchResults = new Set();
 const ACTION_TOOLS = new Set(["create_calendar_event", "save_place", "save_task"]);
 let activeRunFilter = "all";
+let latestRunsTotal = 0;
+let latestActionRuns = 0;
+let latestActiveActions = 0;
+let latestUndoneActions = 0;
 
 function make(tag, className, text) {
   const node = document.createElement(tag);
@@ -22,6 +39,19 @@ function make(tag, className, text) {
 
 function pretty(value) {
   return JSON.stringify(value, null, 2);
+}
+
+function setText(element, text) {
+  if (element) element.textContent = text;
+}
+
+function updateStats() {
+  setText(statRuns, String(latestRunsTotal));
+  setText(statActionRuns, String(latestActionRuns));
+  setText(statActiveActions, String(latestActiveActions));
+  setText(statUndone, String(latestUndoneActions));
+  setText(navRunCount, String(latestRunsTotal));
+  setText(navActionCount, String(latestActiveActions));
 }
 
 function addTraceStep(container, label) {
@@ -217,11 +247,20 @@ async function loadRuns() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     const allRuns = Array.isArray(data.runs) ? data.runs : [];
+    latestRunsTotal = Number.isFinite(Number(data.count)) ? Number(data.count) : allRuns.length;
+    latestActionRuns = allRuns.filter((run) => runActionCount(run) > 0).length;
+    updateStats();
     const runs = allRuns.filter((run) => {
       if (activeRunFilter === "actions") return runActionCount(run) > 0;
       if (activeRunFilter === "none") return runActionCount(run) === 0;
       return true;
     });
+    const filterLabel =
+      activeRunFilter === "actions" ? "Actions only" : activeRunFilter === "none" ? "No action" : "All";
+    setText(
+      runsSummary,
+      allRuns.length ? `${filterLabel} · showing ${runs.length} of ${allRuns.length} recent runs` : "No runs yet",
+    );
     runsList.replaceChildren();
     if (!allRuns.length) {
       runsList.append(make("div", "empty", "No runs yet. Save a snip; the agent runs automatically."));
@@ -237,6 +276,7 @@ async function loadRuns() {
       }, 2000);
     }
   } catch (error) {
+    setText(runsSummary, "Runs unavailable");
     runsList.replaceChildren(make("div", "empty", `Could not load runs: ${error.message}`));
   }
 }
@@ -247,6 +287,10 @@ async function loadActions() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     const actions = Array.isArray(data.actions) ? data.actions : [];
+    latestActiveActions = actions.filter((action) => action.status === "active").length;
+    latestUndoneActions = actions.filter((action) => action.status === "undone").length;
+    updateStats();
+    setText(actionsSummary, actions.length ? `${latestActiveActions} active · ${latestUndoneActions} undone` : "");
     actionsList.replaceChildren();
     if (!actions.length) {
       actionsList.append(make("div", "empty", "No agent actions yet. Process a snip to create one."));
@@ -316,6 +360,7 @@ async function loadActions() {
       actionsList.append(card);
     }
   } catch (error) {
+    setText(actionsSummary, "Unavailable");
     actionsList.replaceChildren(make("div", "empty", `Could not load the action log: ${error.message}`));
   }
 }
@@ -323,7 +368,12 @@ async function loadActions() {
 async function runSearch(query) {
   seenSearchResults.clear();
   searchTrace.replaceChildren();
+  if (searchTraceDetails) {
+    searchTraceDetails.hidden = false;
+    searchTraceDetails.open = false;
+  }
   searchResults.replaceChildren();
+  if (searchEmpty) searchEmpty.hidden = true;
   searchButton.disabled = true;
   try {
     const response = await fetch(`${API}/api/agent/search`, {
@@ -332,6 +382,9 @@ async function runSearch(query) {
       body: JSON.stringify({ query }),
     });
     await readEvents(response, (event) => handleEvent(event, searchTrace, true));
+    if (!searchResults.childElementCount) {
+      searchResults.append(make("div", "empty", "No matching screenshots found. Try a broader description."));
+    }
   } catch (error) {
     addTraceItem(searchTrace, "error", "Error", "", error.message);
   } finally {
@@ -358,5 +411,33 @@ runFilters.addEventListener("click", (event) => {
   loadRuns();
 });
 
+function showPanel(name) {
+  const valid = ["runs", "search", "actions"].includes(name) ? name : "runs";
+  for (const button of navButtons) {
+    const active = button.dataset.panel === valid;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  for (const panel of panels) panel.hidden = panel.dataset.panelContent !== valid;
+  if (window.location.hash !== `#${valid}`) history.replaceState(null, "", `#${valid}`);
+}
+
+for (const button of navButtons) {
+  button.addEventListener("click", () => {
+    showPanel(button.dataset.panel);
+    if (button.dataset.panel === "search") searchInput.focus();
+  });
+}
+
+const initialPanel = ["runs", "search", "actions"].includes(window.location.hash.slice(1))
+  ? window.location.hash.slice(1)
+  : "runs";
+showPanel(initialPanel);
+updateStats();
+if (openSettingsButton && window.desktop?.settings?.open) {
+  openSettingsButton.hidden = false;
+  openSettingsButton.addEventListener("click", () => window.desktop.settings.open());
+}
 loadRuns();
 loadActions();

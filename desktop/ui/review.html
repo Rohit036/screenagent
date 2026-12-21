@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Review screenshot · Screenshot Notes</title>
+    <link rel="stylesheet" href="review.css">
+    <script src="review.js" defer></script>
+  </head>
+  <body>
+    <main class="review-app">
+      <header class="review-header">
+        <div class="logo" aria-hidden="true">▣</div>
+        <div>
+          <p class="eyebrow">SCREENSHOT NOTES</p>
+          <h1>Review screenshot</h1>
+        </div>
+      </header>
+
+      <div class="preview"><img id="preview" alt="Captured screenshot"></div>
+      <p class="status" id="status" role="status" aria-live="polite">Loading screenshot…</p>
+      <button class="retry" id="retry" type="button" hidden>Retry suggestion</button>
+
+      <label for="filename">File name</label>
+      <div class="name-input"><input id="filename" type="text" autocomplete="off" maxlength="180" value="screenshot"><span>.png</span></div>
+      <div class="suggestions" id="suggestions" aria-label="Suggested file names" hidden></div>
+      <p class="hint">Named by DeepSeek AI. Pick a suggestion or edit it. The agent triages automatically after saving; results appear in Agent &amp; logs.</p>
+
+      <div class="actions">
+        <button class="secondary" id="cancel" type="button">Cancel</button>
+        <button class="primary" id="save" type="button" disabled>Save screenshot <span aria-hidden="true">↗</span></button>
+      </div>
+    </main>
+  </body>
+</html>

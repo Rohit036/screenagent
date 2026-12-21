@@ -17,6 +17,14 @@ ALLOWED_ORIGIN = (
     else None
 )
 
+# Electron serves its local UI from a loopback HTTP origin. Desktop builds pass
+# this in the child-process environment so the same API can be used by the app.
+DESKTOP_ORIGIN = os.environ.get("SCREENSHOT_DESKTOP_ORIGIN", "").strip().rstrip("/")
+if not re.fullmatch(r"http://(127\.0\.0\.1|localhost):\d+", DESKTOP_ORIGIN or ""):
+    DESKTOP_ORIGIN = ""
+
+ALLOWED_ORIGINS = [origin for origin in (ALLOWED_ORIGIN, DESKTOP_ORIGIN) if origin]
+
 DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "").strip()
 DEEPSEEK_BASE_URL = os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com").strip().rstrip("/")
 DEEPSEEK_MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-flash").strip()

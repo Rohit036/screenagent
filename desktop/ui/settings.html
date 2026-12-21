@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Settings · Screenshot Notes</title>
+    <link rel="stylesheet" href="settings.css">
+    <script src="settings.js" defer></script>
+  </head>
+  <body>
+    <main class="settings-app">
+      <header>
+        <p class="eyebrow">Configuration</p>
+        <h1>Model access</h1>
+        <p class="lede">Bring your own key. It stays on this device and is passed only to the local agent backend.</p>
+      </header>
+
+      <p class="status" id="status-text" role="status">Reading current settings…</p>
+
+      <form id="settings-form">
+        <label for="api-key">API key</label>
+        <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…">
+        <p class="field-note" id="key-note">Loading…</p>
+
+        <details id="advanced">
+          <summary>Advanced — model and endpoint</summary>
+          <div class="advanced-fields">
+            <label for="model">Model</label>
+            <input id="model" type="text" autocomplete="off" spellcheck="false" placeholder="deepseek-flash">
+            <p class="field-note">Leave blank to use the default model.</p>
+
+            <label for="base-url">API base URL</label>
+            <input id="base-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.deepseek.com">
+            <p class="field-note">Any OpenAI-compatible endpoint with vision and tool support may work.</p>
+          </div>
+        </details>
+
+        <div class="actions">
+          <button class="save" id="save" type="submit">Save &amp; apply</button>
+          <button class="quiet" id="remove-key" type="button" hidden>Remove saved key</button>
+          <button class="quiet" id="close" type="button">Close</button>
+        </div>
+      </form>
+
+      <p class="fine-print" id="fine-print">Stored in the local app settings, never in the webpage.</p>
+    </main>
+  </body>
+</html>

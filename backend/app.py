@@ -30,10 +30,10 @@ PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if not config.ALLOWED_ORIGIN:
+    if not config.ALLOWED_ORIGINS:
         logger.warning(
-            "SCREENSHOT_EXTENSION_ID is missing or invalid; every request will be "
-            "rejected with 403. Set it to the extension's 32-character ID and restart."
+            "No client origin is allowed; requests will be rejected with 403. Set "
+            "SCREENSHOT_EXTENSION_ID (extension) or SCREENSHOT_DESKTOP_ORIGIN (desktop)."
         )
     if not config.DEEPSEEK_API_KEY:
         logger.warning(
@@ -58,7 +58,7 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[config.ALLOWED_ORIGIN] if config.ALLOWED_ORIGIN else [],
+    allow_origins=config.ALLOWED_ORIGINS,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
@@ -78,8 +78,8 @@ def _require_allowed_origin(request: Request, allow_missing: bool = False) -> No
     origin = request.headers.get("origin")
     if origin is None and allow_missing:
         return
-    if not config.ALLOWED_ORIGIN or origin != config.ALLOWED_ORIGIN:
-        raise HTTPException(status_code=403, detail="Extension origin is not allowed.")
+    if origin not in config.ALLOWED_ORIGINS:
+        raise HTTPException(status_code=403, detail="Client origin is not allowed.")
 
 
 def _screenshot_path(filename: str) -> Path:

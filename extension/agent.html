@@ -3,58 +3,90 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Screenshot Agent · Screenshot Notes</title>
+    <title>Agent log · Screenshot Notes</title>
     <link rel="stylesheet" href="agent.css">
     <script src="agent.js" defer></script>
   </head>
   <body>
-    <main class="agent-page">
-      <header class="agent-header">
-        <div>
-          <p class="eyebrow">SCREENSHOT NOTES</p>
-          <h1>Screenshot Agent</h1>
-          <p class="subtitle">Every saved screenshot is triaged automatically. Open a run to see the reasoning, tool calls, and results. Search or review actions any time.</p>
+    <div class="page">
+      <header class="masthead">
+        <div class="brand-block">
+          <span class="brand-mark" aria-hidden="true">▣</span>
+          <div>
+            <p class="eyebrow">Agent log</p>
+            <h1>Screenshot Notes</h1>
+          </div>
         </div>
-        <a class="calendar-link" href="http://127.0.0.1:8000/api/agent/calendar.ics" target="_blank" rel="noreferrer">Open calendar.ics</a>
+        <div class="masthead-actions">
+          <a class="text-link" href="http://127.0.0.1:8000/api/agent/calendar.ics" target="_blank" rel="noreferrer">calendar.ics ↗</a>
+          <button class="text-link" id="open-settings" type="button" hidden>Settings</button>
+        </div>
       </header>
 
-      <section class="panel">
-        <div class="section-head">
-          <div>
-            <h2>Recent runs</h2>
-            <p class="panel-note">The agent runs after every saved snip. No-action screenshots are logged too, so nothing is processed invisibly.</p>
-          </div>
-          <button class="refresh" id="refresh-runs" type="button">Refresh</button>
-        </div>
-        <div class="run-filters" id="run-filters" role="group" aria-label="Filter runs">
-          <button class="filter-button active" type="button" data-filter="all">All</button>
-          <button class="filter-button" type="button" data-filter="actions">Actions only</button>
-          <button class="filter-button" type="button" data-filter="none">No action</button>
-        </div>
-        <div class="runs-list" id="runs-list"></div>
+      <section class="ledger" aria-label="Agent summary">
+        <div class="ledger-item"><span class="ledger-value" id="stat-runs">—</span><span class="ledger-label">Runs</span></div>
+        <div class="ledger-item"><span class="ledger-value" id="stat-action-runs">—</span><span class="ledger-label">Runs with actions</span></div>
+        <div class="ledger-item"><span class="ledger-value" id="stat-active-actions">—</span><span class="ledger-label">Active actions</span></div>
+        <div class="ledger-item"><span class="ledger-value" id="stat-undone">—</span><span class="ledger-label">Undone</span></div>
       </section>
 
-      <section class="panel">
-        <h2>Ask my screenshots</h2>
-        <p class="panel-note">Search the descriptions and tags in screenshot-notes.md by describing what you remember.</p>
-        <form class="search-form" id="search-form">
-          <input id="search-input" type="text" autocomplete="off" placeholder="e.g. the green dashboard with KPI cards" maxlength="500">
-          <button class="primary" id="search-button" type="submit">Search</button>
-        </form>
-        <div class="trace" id="search-trace"></div>
-        <div class="results" id="search-results"></div>
-      </section>
+      <nav class="tabs" aria-label="Dashboard sections">
+        <button class="tab active" type="button" data-panel="runs" aria-current="page">Activity <span class="count" id="nav-run-count">0</span></button>
+        <button class="tab" type="button" data-panel="search">Search</button>
+        <button class="tab" type="button" data-panel="actions">Actions <span class="count" id="nav-action-count">0</span></button>
+      </nav>
 
-      <section class="panel">
-        <div class="section-head">
-          <div>
-            <h2>Action log</h2>
-            <p class="panel-note">All calendar events, places, and tasks the agent created. Undo keeps the record but removes the action from the live files.</p>
+      <main class="content">
+        <section class="panel" id="panel-runs" data-panel-content="runs">
+          <div class="section-heading">
+            <div>
+              <h2>Activity</h2>
+              <p class="panel-note">Every saved snip, its triage, and any action the agent took. Open a trace for the full reasoning and tool calls.</p>
+            </div>
+            <button class="quiet-button" id="refresh-runs" type="button">Refresh</button>
           </div>
-          <a class="calendar-link small" href="http://127.0.0.1:8000/api/agent/calendar.ics" target="_blank" rel="noreferrer">calendar.ics</a>
-        </div>
-        <div class="actions-list" id="actions-list"></div>
-      </section>
-    </main>
+          <div class="section-toolbar">
+            <span class="panel-count" id="runs-summary">Loading runs…</span>
+            <div class="run-filters" id="run-filters" role="group" aria-label="Filter runs">
+              <button class="filter-button active" type="button" data-filter="all">All</button>
+              <button class="filter-button" type="button" data-filter="actions">Actions only</button>
+              <button class="filter-button" type="button" data-filter="none">No action</button>
+            </div>
+          </div>
+          <div class="runs-list" id="runs-list" aria-live="polite"><div class="empty">Loading runs…</div></div>
+        </section>
+
+        <section class="panel" id="panel-search" data-panel-content="search" hidden>
+          <div class="section-heading">
+            <div>
+              <h2>Search</h2>
+              <p class="panel-note">Describe what you remember. The agent searches the descriptions and tags in screenshot-notes.md.</p>
+            </div>
+            <span class="section-kicker">Archive</span>
+          </div>
+          <form class="search-form" id="search-form">
+            <input id="search-input" type="text" autocomplete="off" placeholder="the green dashboard with KPI cards" maxlength="500">
+            <button class="search-button" id="search-button" type="submit">Search</button>
+          </form>
+          <div class="empty search-empty" id="search-empty">Describe a screenshot above to search your archive. Results will appear here with thumbnails, tags, and dates.</div>
+          <details class="trace-details" id="search-trace-details" hidden>
+            <summary>Search reasoning &amp; tool calls</summary>
+            <div class="trace" id="search-trace"></div>
+          </details>
+          <div class="results" id="search-results"></div>
+        </section>
+
+        <section class="panel" id="panel-actions" data-panel-content="actions" hidden>
+          <div class="section-heading">
+            <div>
+              <h2>Actions</h2>
+              <p class="panel-note">Calendar events, places, and tasks created by the agent. Undo removes the action from the live files but keeps the record here.</p>
+            </div>
+            <span class="section-kicker" id="actions-summary"></span>
+          </div>
+          <div class="actions-list" id="actions-list" aria-live="polite"><div class="empty">Loading actions…</div></div>
+        </section>
+      </main>
+    </div>
   </body>
 </html>

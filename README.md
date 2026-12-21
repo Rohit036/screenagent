@@ -7,6 +7,10 @@ screenshot as a PNG. The local backend writes every saved screenshot into a sing
 folder and appends a matching entry to a Markdown log there, so the archive stays
 searchable. Both live in `~/Downloads/Screenshot Notes/` by default.
 
+A **desktop app** in [`desktop/`](desktop/) is also included: it captures a screen region or full
+screen from a global shortcut and uses the same backend, notes folder, and agent. See
+[Desktop app](#desktop-app-electron).
+
 It also has an **Agent mode**: a saved snip can be processed by a tool-calling agent
 that creates calendar events, saves places and tasks, and can search the screenshot
 archive from a remembered description. Everything except the DeepSeek calls stays on
@@ -51,9 +55,36 @@ agent action files are written locally by the backend.
 If naming fails for any reason, the capture is kept and you can still edit the
 fallback name and save it.
 
+## Desktop app (Electron)
+
+The desktop client lives in `desktop/`. It is the snipping-tool-style front end for the same
+local backend. It requires the Python venv, plus Node.js 20 or newer. If `.env` has no key,
+add your model API key from **Settings** in the desktop app.
+
+```bash
+cd desktop
+npm install
+npm start
+```
+
+- **Capture region**: `Cmd/Ctrl+Shift+Y`
+- **Capture full screen**: `Cmd/Ctrl+Shift+U`
+- The app runs its own backend on a free loopback port, so it can coexist with the
+  extension's backend on port 8000.
+- The tray menu is intentionally minimal: capture region/full screen, **Agent & logs**, and Quit.
+  **Settings…** (model API key, model, endpoint), notes-folder, backend-log, and screen-permission
+  helpers are in the application menu and the agent page header.
+- **Settings** stores the key encrypted via the OS keychain (Electron safeStorage). Applying settings
+  restarts the local backend. `.env` remains a fallback if no key is saved in Settings.
+- After saving, the agent triages automatically; the Agent window does not open by itself.
+- On macOS, grant **Screen Recording** to Electron (dev) or Screenshot Notes (packaged).
+  If it is not listed yet, use **Request Screen Recording access…** in the Capture/tray menu to
+  trigger macOS's consent prompt, then enable it and relaunch.
+- For details, limitations, and the packaging path, see [`desktop/README.md`](desktop/README.md).
+
 ## Requirements
 
-- Google Chrome
+- Google Chrome (for the extension) or Node.js 20+ (for the desktop app)
 - Python 3.10 or newer (dependencies include Pillow for cached thumbnails)
 - A DeepSeek API key from <https://platform.deepseek.com/api_keys>
 
@@ -233,7 +264,7 @@ are included in cost and latency.
 Agent mode is additive: the naming/save flow above is unchanged. Triage runs
 automatically after **every saved screenshot**; the popup closes as usual and the Agent
 tab is not opened automatically. The permanent **Agent & logs** link in the popup footer
-opens the Agent tab to inspect recent runs, search the archive, and see the action log.
+opens the Agent dashboard to inspect recent runs, search the archive, and see the action log.
 The manual
 `/api/agent/triage` endpoint remains available but no longer needs a UI button.
 
@@ -259,9 +290,11 @@ arguments and return helpful errors instead of throwing.
 
 The backend runs a tool-calling loop up to 6 steps. Each model call includes the full
 message history: the user screenshot/query, every assistant tool call, and every tool
-result. Every automatic triage run is stored in `agent/runs.json`. The **Recent runs**
-section of the Agent tab can be filtered by **All / Actions only / No action** and shows
-an action-count badge per run. Each run can be expanded to display, in order:
+result. Every automatic triage run is stored in `agent/runs.json`. The Agent dashboard is
+organized into **Activity**, **Search**, and **Actions** panels, with a summary strip for
+runs, runs with actions, active actions, and undone actions. The Activity panel can be
+filtered by **All / Actions only / No action** and shows an action-count badge per run.
+Each run can be expanded to display, in order:
 
 - the assistant's short reasoning for the step,
 - each tool call with its arguments,
@@ -272,8 +305,8 @@ No-action runs (reference screenshots) are logged too, so the agent's decisions 
 visible without checking each screenshot. The Agent tab auto-refreshes while a run is
 still running. Run cards and search results use cached JPEG thumbnails from the backend;
 click a thumbnail to open the full PNG. The page no longer focuses the search box on
-load, so Recent runs is the landing view. Actions are auto-executed, but every action is recorded in
-`Downloads/Screenshot Notes/agent/actions.json` and shown in the Action log with an
+load, so Activity is the landing view. Actions are auto-executed, but every action is recorded in
+`Downloads/Screenshot Notes/agent/actions.json` and shown in the **Actions** panel with an
 **Undo** button. Undoing removes the action from the live `.ics`, places, and tasks files
 but keeps the record (status `undone`) in the log. Active duplicate actions for the same
 screenshot are rejected by the tools, so refreshing the Agent tab does not create a second
@@ -333,7 +366,7 @@ a reminder card.
 
 | Symptom | Likely cause / fix |
 | --- | --- |
-| `Naming is not configured` (503) | `DEEPSEEK_API_KEY` missing or not loaded; set it in `.env` and restart. |
+| `Naming is not configured` (503) | Add a key in desktop **Settings** (or set `DEEPSEEK_API_KEY` in `.env` for the extension) and restart. |
 | `Extension origin is not allowed` (403) | `SCREENSHOT_EXTENSION_ID` is wrong or stale; copy the ID again and restart. |
 | `DeepSeek could not name this screenshot` (502) | Invalid key, no balance/quota, rate limit, or network issue. Check `/api/health`, then Retry. |
 | `DeepSeek timed out` (504) | Slow network or upstream; raise `DEEPSEEK_TIMEOUT_SECONDS`, then Retry. |
@@ -368,9 +401,16 @@ extension/
   manifest.json  MV3 manifest, permissions, shortcut, icons
   popup.html/css/js  capture choice, suggestions, preview, save, Agent & logs entry
   crop.html/css/js   local region-selection crop window
-  agent.html/css/js  recent runs/traces, screenshot search, action/undo log
+  agent.html/css/js  dashboard: Activity, Search, Actions, traces and undo
   icons/         16/32/48/128 px icons
 agent_samples/    synthetic event/place/task snips for the agent demo
+desktop/
+  main.js        Electron main: tray, shortcuts, capture, windows, backend sidecar
+  preload.js     IPC bridge for the capture overlay and review window
+  ui/            region overlay, review/save, and settings windows
+  agent-preload.js  settings-only preload for the agent window
+  backend_entry.py  entrypoint for a future packaged Python sidecar
+  package.json   Electron dev app (npm start)
 benchmarks/
   generate_tasks.py  creates the 30 synthetic screenshots and tasks.json
   run_benchmark.py   runs both configurations and writes results/

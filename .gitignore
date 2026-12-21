@@ -5,3 +5,9 @@ __pycache__/
 .env
 .DS_Store
 *.log
+desktop/node_modules/
+desktop/.npm-cache/
+desktop/.electron-cache/
+desktop/.user-data/
+desktop/__pycache__/
+desktop/.DS_Store
