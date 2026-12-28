@@ -82,6 +82,15 @@ npm start
   trigger macOS's consent prompt, then enable it and relaunch.
 - For details, limitations, and the packaging path, see [`desktop/README.md`](desktop/README.md).
 
+## Demo video and LLM logs
+
+[![Agent log demo](demo/agent-demo-poster.jpg)](demo/agent-demo.mp4)
+
+- **Demo video:** [`demo/agent-demo.mp4`](demo/agent-demo.mp4) — the Chrome extension's Agent log, recorded live against a temporary backend. It shows automatic triage after a save, the run trace with reasoning/tool calls/results, the actions list, and undo.
+- **LLM log — event:** [`logs/agent-run-event.md`](logs/agent-run-event.md) — two LLM calls, two tool calls, full message history.
+- **LLM log — place:** [`logs/agent-run-place.md`](logs/agent-run-place.md) — two LLM calls, one tool call, full message history.
+- More detail: [`demo/README.md`](demo/README.md) and [`logs/README.md`](logs/README.md).
+
 ## Requirements
 
 - Google Chrome (for the extension) or Node.js 20+ (for the desktop app)
@@ -404,6 +413,8 @@ extension/
   agent.html/css/js  dashboard: Activity, Search, Actions, traces and undo
   icons/         16/32/48/128 px icons
 agent_samples/    synthetic event/place/task snips for the agent demo
+demo/             agent-demo.mp4, poster, and recording notes (Chrome extension)
+logs/             two real multi-turn LLM logs for the agent
 desktop/
   main.js        Electron main: tray, shortcuts, capture, windows, backend sidecar
   preload.js     IPC bridge for the capture overlay and review window
