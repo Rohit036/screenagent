@@ -12,8 +12,10 @@ const {
   systemPreferences,
   desktopCapturer,
   safeStorage,
+  session,
 } = require("electron");
 const { spawn } = require("child_process");
+const crypto = require("crypto");
 const fs = require("fs");
 const http = require("http");
 const net = require("net");
@@ -33,7 +35,9 @@ const extensionDir = app.isPackaged
   ? path.join(process.resourcesPath, "extension")
   : path.join(projectRoot, "extension");
 const uiDir = path.join(__dirname, "ui");
-const preloadPath = path.join(__dirname, "preload.js");
+const overlayPreloadPath = path.join(__dirname, "overlay-preload.js");
+const reviewPreloadPath = path.join(__dirname, "review-preload.js");
+const settingsPreloadPath = path.join(__dirname, "settings-preload.js");
 const agentPreloadPath = path.join(__dirname, "agent-preload.js");
 
 let settingsWindow = null;
@@ -45,6 +49,7 @@ let backendOwned = false;
 let backendLogPath = null;
 let backendHealth = null;
 let backendExitMessage = null;
+let backendToken = null;
 let tray = null;
 let agentWindow = null;
 let quitting = false;
@@ -75,9 +80,13 @@ function showError(message, detail = "") {
   });
 }
 
-function httpRequest(url, { method = "GET", headers = {}, timeout = 3000, body = null } = {}) {
+function httpRequest(url, { method = "GET", headers = {}, timeout = 3000, body = null, skipToken = false } = {}) {
+  const requestHeaders = { ...headers };
+  if (!skipToken && backendToken && url.startsWith(backendUrl)) {
+    requestHeaders["X-Screenshot-Token"] = backendToken;
+  }
   return new Promise((resolve, reject) => {
-    const request = http.request(url, { method, headers, timeout }, (response) => {
+    const request = http.request(url, { method, headers: requestHeaders, timeout }, (response) => {
       let data = "";
       response.setEncoding("utf8");
       response.on("data", (chunk) => {
@@ -167,6 +176,7 @@ function backendEnvironment() {
     SCREENSHOT_BACKEND_PORT: String(backendPort),
     SCREENSHOT_DESKTOP_ORIGIN: uiOrigin,
   };
+  if (backendToken) env.SCREENSHOT_API_TOKEN = backendToken;
   if (appSettings.apiKey) env.DEEPSEEK_API_KEY = appSettings.apiKey;
   if (appSettings.model) env.DEEPSEEK_MODEL = appSettings.model;
   if (appSettings.baseUrl) env.DEEPSEEK_BASE_URL = appSettings.baseUrl;
@@ -182,6 +192,18 @@ async function settingsInfo() {
     keySource: appSettings.apiKey ? "settings" : backendHealth?.naming_configured ? "env" : "none",
     encrypted: await safeStorage.isAsyncEncryptionAvailable(),
   };
+}
+
+function installBackendTokenHeader() {
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: ["http://127.0.0.1/*"] },
+    (details, callback) => {
+      if (backendToken && details.url.startsWith(backendUrl)) {
+        details.requestHeaders["X-Screenshot-Token"] = backendToken;
+      }
+      callback({ requestHeaders: details.requestHeaders });
+    },
+  );
 }
 
 async function restartBackend() {
@@ -222,8 +244,22 @@ function startUiServer() {
   return new Promise((resolve, reject) => {
     const server = http.createServer((request, response) => {
       try {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          response.writeHead(405, { "Content-Type": "text/plain; charset=utf-8" });
+          response.end("Method not allowed");
+          return;
+        }
         const url = new URL(request.url || "/", "http://127.0.0.1");
         const pathname = decodeURIComponent(url.pathname);
+        if (pathname === "/desktop-config.js") {
+          response.writeHead(200, {
+            "Content-Type": "text/javascript; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+          });
+          response.end(`window.SCREENSHOT_API_BASE=${JSON.stringify(backendUrl)};\n`);
+          return;
+        }
         let base;
         let relative;
         if (pathname.startsWith("/extension/")) {
@@ -268,19 +304,35 @@ function startUiServer() {
             ".ico": "image/x-icon",
           };
           let payload = data;
-          if (path.extname(filePath).toLowerCase() === ".html") {
+          const extension = path.extname(filePath).toLowerCase();
+          if (extension === ".html") {
             let html = data.toString("utf8");
             html = html.replace(/http:\/\/127\.0\.0\.1:8000/g, backendUrl);
-            html = html.replace(
-              "</head>",
-              `<script>window.SCREENSHOT_API_BASE=${JSON.stringify(backendUrl)};</script></head>`,
-            );
+            html = html.replace("</head>", '<script src="/desktop-config.js"></script></head>');
             payload = Buffer.from(html, "utf8");
           }
-          response.writeHead(200, {
-            "Content-Type": types[path.extname(filePath).toLowerCase()] || "application/octet-stream",
+          const csp = [
+            "default-src 'none'",
+            "script-src 'self'",
+            "style-src 'self'",
+            `img-src 'self' data: ${backendUrl}`,
+            `connect-src ${backendUrl} data:`,
+            "font-src 'self'",
+            "base-uri 'none'",
+            "form-action 'self'",
+            "frame-ancestors 'none'",
+          ].join("; ");
+          const headers = {
+            "Content-Type": types[extension] || "application/octet-stream",
             "Cache-Control": "no-store",
-          });
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+            "X-Frame-Options": "DENY",
+            "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+            "Cross-Origin-Resource-Policy": "same-origin",
+          };
+          if (extension === ".html") headers["Content-Security-Policy"] = csp;
+          response.writeHead(200, headers);
           response.end(payload);
         });
       } catch (error) {
@@ -419,6 +471,19 @@ async function waitForBackendStartupOrQuit() {
   }
 }
 
+function lockNavigation(window, allowedPrefixes) {
+  const allowed = (url) => allowedPrefixes.some((prefix) => url.startsWith(prefix));
+  const block = (event, url) => {
+    if (!allowed(url)) {
+      log(`Blocked navigation to ${url}`);
+      event.preventDefault();
+    }
+  };
+  window.webContents.on("will-navigate", block);
+  window.webContents.on("will-redirect", block);
+  window.webContents.on("will-attach-webview", (event) => event.preventDefault());
+}
+
 function createWindowOptions(extra = {}) {
   return {
     show: false,
@@ -449,12 +514,29 @@ function openAgentWindow() {
         preload: agentPreloadPath,
         contextIsolation: true,
         nodeIntegration: false,
+        sandbox: true,
       },
     }),
   );
+  lockNavigation(agentWindow, [`${uiOrigin}/extension/agent.html`]);
   agentWindow.loadURL(`${uiOrigin}/extension/agent.html`);
   agentWindow.once("ready-to-show", () => agentWindow.show());
   agentWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith(backendUrl)) {
+      const linkWindow = new BrowserWindow(
+        createWindowOptions({
+          width: 960,
+          height: 720,
+          title: "Screenshot Notes",
+          webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+        }),
+      );
+      lockNavigation(linkWindow, [backendUrl]);
+      linkWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      linkWindow.loadURL(url);
+      linkWindow.once("ready-to-show", () => linkWindow.show());
+      return { action: "deny" };
+    }
     if (/^https?:/i.test(url)) shell.openExternal(url);
     return { action: "deny" };
   });
@@ -463,12 +545,12 @@ function openAgentWindow() {
   });
 }
 
-function openSettingsWindow() {
-  if (!uiOrigin) return;
+function openSettingsWindow(options = {}) {
+  if (!uiOrigin) return null;
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.show();
     settingsWindow.focus();
-    return;
+    return settingsWindow;
   }
   settingsWindow = new BrowserWindow(
     createWindowOptions({
@@ -478,17 +560,23 @@ function openSettingsWindow() {
       minHeight: 560,
       title: "Settings · Screenshot Notes",
       webPreferences: {
-        preload: preloadPath,
+        preload: settingsPreloadPath,
         contextIsolation: true,
         nodeIntegration: false,
+        sandbox: true,
       },
     }),
   );
+  lockNavigation(settingsWindow, [`${uiOrigin}/ui/settings.html`]);
+  settingsWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   settingsWindow.loadURL(`${uiOrigin}/ui/settings.html`);
-  settingsWindow.once("ready-to-show", () => settingsWindow.show());
+  settingsWindow.once("ready-to-show", () => {
+    if (options.show !== false) settingsWindow.show();
+  });
   settingsWindow.on("closed", () => {
     settingsWindow = null;
   });
+  return settingsWindow;
 }
 
 function openNotesFolder() {
@@ -507,15 +595,6 @@ function openBackendLog() {
     return;
   }
   shell.openPath(backendLogPath);
-}
-
-function openEnvFile() {
-  const envPath = path.join(projectRoot, ".env");
-  if (!fs.existsSync(envPath)) {
-    showError("The .env settings file was not found.", `Expected at ${envPath}`);
-    return;
-  }
-  shell.openPath(envPath);
 }
 
 function appMenuTemplate() {
@@ -586,6 +665,17 @@ function setupMenus() {
     if (process.platform === "darwin") tray.popUpContextMenu();
     else openAgentWindow();
   });
+  if (process.platform === "darwin" && app.dock) {
+    app.dock.setMenu(
+      Menu.buildFromTemplate([
+        { label: "Capture region", click: () => captureRegion().catch(reportCaptureError) },
+        { label: "Capture full screen", click: () => captureFullScreen().catch(reportCaptureError) },
+        { type: "separator" },
+        { label: "Agent log", click: openAgentWindow },
+        { label: "Settings…", click: openSettingsWindow },
+      ]),
+    );
+  }
 }
 
 function registerShortcuts() {
@@ -785,9 +875,10 @@ function openOverlay(display, capture, hiddenWindows) {
       alwaysOnTop: true,
       backgroundColor: "#00000000",
       webPreferences: {
-        preload: preloadPath,
+        preload: overlayPreloadPath,
         contextIsolation: true,
         nodeIntegration: false,
+        sandbox: true,
       },
     }),
   );
@@ -819,6 +910,8 @@ function openOverlay(display, capture, hiddenWindows) {
     log("Overlay timed out; cancelling capture.");
     closeAllOverlays();
   }, 5 * 60 * 1000);
+  lockNavigation(window, [`${uiOrigin}/ui/overlay.html`]);
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.loadURL(`${uiOrigin}/ui/overlay.html`);
   window.once("ready-to-show", () => {
     app.focus({ steal: true });
@@ -850,15 +943,18 @@ function openReview(dataUrl, filenameHint = "screenshot", options = {}) {
       minHeight: 560,
       title: "Review screenshot · Screenshot Notes",
       webPreferences: {
-        preload: preloadPath,
+        preload: reviewPreloadPath,
         contextIsolation: true,
         nodeIntegration: false,
+        sandbox: true,
       },
     }),
   );
   const contentsId = window.webContents.id;
   reviewWindows.add(window);
   reviewPayloads.set(contentsId, { dataUrl, filenameHint });
+  lockNavigation(window, [`${uiOrigin}/ui/review.html`]);
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.loadURL(`${uiOrigin}/ui/review.html`);
   window.once("ready-to-show", () => {
     if (options.show !== false) window.show();
@@ -871,10 +967,11 @@ function openReview(dataUrl, filenameHint = "screenshot", options = {}) {
 }
 
 function setupIpc() {
-  ipcMain.handle("capture:get", (event) => {
-    const item = overlayWindows.get(event.sender.id);
-    return item ? { ...item.capture, displayId: item.capture.displayId } : null;
-  });
+  const isSettingsSender = (event) =>
+    Boolean(settingsWindow && !settingsWindow.isDestroyed() && event.sender === settingsWindow.webContents);
+  const isAgentSender = (event) =>
+    Boolean(agentWindow && !agentWindow.isDestroyed() && event.sender === agentWindow.webContents);
+
   ipcMain.on("capture:selected", (event, selection) => {
     const item = overlayWindows.get(event.sender.id);
     closeAllOverlays();
@@ -910,10 +1007,16 @@ function setupIpc() {
       reportCaptureError(error);
     }
   });
-  ipcMain.on("capture:cancel", () => closeAllOverlays());
+  ipcMain.on("capture:cancel", (event) => {
+    if (overlayWindows.has(event.sender.id)) closeAllOverlays();
+  });
   ipcMain.handle("review:get", (event) => reviewPayloads.get(event.sender.id) || null);
-  ipcMain.handle("settings:get", () => settingsInfo());
-  ipcMain.handle("settings:save", async (_event, payload) => {
+  ipcMain.handle("settings:get", (event) => {
+    if (!isSettingsSender(event)) throw new Error("Not allowed.");
+    return settingsInfo();
+  });
+  ipcMain.handle("settings:save", async (event, payload) => {
+    if (!isSettingsSender(event)) return { ok: false, error: "Not allowed." };
     try {
       const keyInput = typeof payload?.apiKey === "string" ? payload.apiKey.trim() : "";
       const model = typeof payload?.model === "string" ? payload.model.trim() : appSettings.model;
@@ -948,8 +1051,11 @@ function setupIpc() {
       return { ok: false, error: error.message, ...(await settingsInfo()) };
     }
   });
-  ipcMain.on("settings:open", () => openSettingsWindow());
+  ipcMain.on("settings:open", (event) => {
+    if (isAgentSender(event)) openSettingsWindow();
+  });
   ipcMain.on("settings:close", (event) => {
+    if (!isSettingsSender(event)) return;
     const window = BrowserWindow.fromWebContents(event.sender);
     if (window) window.close();
   });
@@ -971,6 +1077,12 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     setupIpc();
     await loadAppSettings();
+    backendToken = crypto.randomBytes(32).toString("hex");
+    session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
+    session.defaultSession.setPermissionCheckHandler(() => false);
+    app.on("web-contents-created", (_event, contents) => {
+      contents.on("will-attach-webview", (event) => event.preventDefault());
+    });
     if (process.platform === "darwin" && app.dock) {
       app.dock.setIcon(path.join(extensionDir, "icons", "icon128.png"));
     }
@@ -979,6 +1091,7 @@ if (!app.requestSingleInstanceLock()) {
       log(`Desktop UI at ${uiOrigin}`);
       backendPort = await findFreePort();
       backendUrl = `http://127.0.0.1:${backendPort}`;
+      installBackendTokenHeader();
     } catch (error) {
       showError("Could not start the desktop UI server.", error.message);
       app.quit();
@@ -988,7 +1101,7 @@ if (!app.requestSingleInstanceLock()) {
       app.quit();
       return;
     }
-    if (process.env.SCREENSHOT_DESKTOP_SMOKE === "1") {
+    if (!app.isPackaged && process.env.SCREENSHOT_DESKTOP_SMOKE === "1") {
       try {
         setupMenus();
         registerShortcuts();
@@ -997,7 +1110,7 @@ if (!app.requestSingleInstanceLock()) {
         log(`SMOKE tray/menu/shortcuts created; screenPermission=${screenStatus}`);
         const bridgeWindow = new BrowserWindow({
           show: false,
-          webPreferences: { preload: preloadPath, contextIsolation: true, nodeIntegration: false },
+          webPreferences: { preload: overlayPreloadPath, contextIsolation: true, nodeIntegration: false, sandbox: true },
         });
         await bridgeWindow.loadURL(`${uiOrigin}/ui/overlay.html`);
         const bridge = await bridgeWindow.webContents.executeJavaScript(
@@ -1019,12 +1132,8 @@ if (!app.requestSingleInstanceLock()) {
         );
         log(`SMOKE reviewWindow=${JSON.stringify(reviewState)}`);
         reviewWindow.close();
-        const settingsWindowTest = new BrowserWindow({
-          show: false,
-          webPreferences: { preload: preloadPath, contextIsolation: true, nodeIntegration: false },
-        });
-        await settingsWindowTest.loadURL(`${uiOrigin}/ui/settings.html`);
-        await wait(300);
+        const settingsWindowTest = openSettingsWindow({ show: false });
+        await wait(700);
         const settingsState = await settingsWindowTest.webContents.executeJavaScript(
           "({ bridge: typeof window.desktop?.settings?.get, save: typeof window.desktop?.settings?.save, status: document.querySelector('#status-text')?.textContent, hasKeyField: !!document.querySelector('#api-key') })",
         );
@@ -1034,14 +1143,25 @@ if (!app.requestSingleInstanceLock()) {
         );
         log(`SMOKE settingsSave=${JSON.stringify({ ok: settingsSave.ok, error: settingsSave.error })}`);
         settingsWindowTest.close();
+        const rogueSettings = new BrowserWindow({
+          show: false,
+          webPreferences: { preload: settingsPreloadPath, contextIsolation: true, nodeIntegration: false, sandbox: true },
+        });
+        await rogueSettings.loadURL(`${uiOrigin}/ui/settings.html`);
+        await wait(250);
+        const rogueSettingsResult = await rogueSettings.webContents.executeJavaScript(
+          "window.desktop.settings.get().then(() => 'allowed').catch(() => 'denied')",
+        );
+        log(`SMOKE rogueSettings=${rogueSettingsResult}`);
+        rogueSettings.close();
         const agentWindowTest = new BrowserWindow({
           show: false,
-          webPreferences: { preload: agentPreloadPath, contextIsolation: true, nodeIntegration: false },
+          webPreferences: { preload: agentPreloadPath, contextIsolation: true, nodeIntegration: false, sandbox: true },
         });
         await agentWindowTest.loadURL(`${uiOrigin}/extension/agent.html`);
         await wait(500);
         const agentState = await agentWindowTest.webContents.executeJavaScript(
-          "({ settingsVisible: document.querySelector('#open-settings')?.hidden === false, activeTab: document.querySelector('.tab.active')?.textContent.trim(), runsPanelVisible: document.querySelector('#panel-runs')?.hidden === false })",
+          "({ settingsVisible: document.querySelector('#open-settings')?.hidden === false, activeTab: document.querySelector('.tab.active')?.textContent.trim(), runsPanelVisible: document.querySelector('#panel-runs')?.hidden === false, runsText: document.querySelector('#runs-summary')?.textContent })",
         );
         log(`SMOKE agentWindow=${JSON.stringify(agentState)}`);
         agentWindowTest.close();
@@ -1063,13 +1183,7 @@ if (!app.requestSingleInstanceLock()) {
           log(`SMOKE screenshot saved to ${process.env.SCREENSHOT_DESKTOP_SMOKE_SCREENSHOT}`);
         }
         if (process.env.SCREENSHOT_DESKTOP_SMOKE_SETTINGS_SCREENSHOT) {
-          const settingsScreenshotWindow = new BrowserWindow({
-            show: false,
-            width: 620,
-            height: 760,
-            webPreferences: { preload: preloadPath, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
-          });
-          await settingsScreenshotWindow.loadURL(`${uiOrigin}/ui/settings.html`);
+          const settingsScreenshotWindow = openSettingsWindow({ show: false });
           await wait(500);
           const settingsScreenshot = await settingsScreenshotWindow.webContents.capturePage();
           fs.writeFileSync(process.env.SCREENSHOT_DESKTOP_SMOKE_SETTINGS_SCREENSHOT, settingsScreenshot.toPNG());
@@ -1078,13 +1192,21 @@ if (!app.requestSingleInstanceLock()) {
         }
         const review = await httpRequest(`${uiOrigin}/ui/review.html`);
         const agent = await httpRequest(`${uiOrigin}/extension/agent.html`);
+        const configScript = await httpRequest(`${uiOrigin}/desktop-config.js`);
         const health = await httpRequest(`${backendUrl}/api/health`);
         const originCheck = await httpRequest(`${backendUrl}/api/agent/runs?limit=1`, {
           headers: { Origin: uiOrigin },
         });
-        const injected = agent.body.includes(backendUrl) && agent.body.includes("SCREENSHOT_API_BASE");
+        const unauthorized = await httpRequest(`${backendUrl}/api/health`, { skipToken: true });
+        log(`SMOKE unauthorized=${unauthorized.status}`);
+        const injected =
+          agent.body.includes("/desktop-config.js") &&
+          configScript.body.includes(backendUrl) &&
+          configScript.body.includes("SCREENSHOT_API_BASE");
+        const agentCsp = String(agent.headers["content-security-policy"] || "");
+        const cspActive = agentCsp.includes("default-src 'none'") && agentCsp.includes("script-src 'self'");
         log(
-          `SMOKE review=${review.status} agent=${agent.status} agentInjected=${injected} backend=${health.status} ` +
+          `SMOKE review=${review.status} agent=${agent.status} agentInjected=${injected} csp=${cspActive} backend=${health.status} ` +
             `desktopOrigin=${originCheck.status} backendPort=${backendPort} uiOrigin=${uiOrigin} ` +
             `notes=${health.json?.notes_path || "unknown"}`,
         );
@@ -1093,6 +1215,7 @@ if (!app.requestSingleInstanceLock()) {
           agent.status !== 200 ||
           health.status !== 200 ||
           originCheck.status !== 200 ||
+          unauthorized.status !== 401 ||
           bridge.desktop !== "object" ||
           bridge.capture !== "object" ||
           bridge.submit !== "function" ||
@@ -1106,8 +1229,11 @@ if (!app.requestSingleInstanceLock()) {
           settingsState.save !== "function" ||
           settingsState.hasKeyField !== true ||
           settingsSave.ok !== true ||
+          rogueSettingsResult !== "denied" ||
           agentState.settingsVisible !== true ||
           agentState.runsPanelVisible !== true ||
+          String(agentState.runsText || "").includes("unavailable") ||
+          String(agentState.runsText || "").includes("Could not") ||
           !injected
         ) {
           process.exitCode = 1;

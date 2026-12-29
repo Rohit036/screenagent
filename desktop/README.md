@@ -31,6 +31,8 @@ no Settings key is saved, the backend still uses `.env`.
 - **Capture region**: `Cmd/Ctrl+Shift+Y` — drag a region on the display under the cursor.
 - **Capture full screen**: `Cmd/Ctrl+Shift+U`.
 - **Agent & logs**: tray/menu-bar item, or the menu bar's Agent menu.
+- On macOS, right-clicking the Dock icon offers Capture region, Capture full screen, Agent log, and
+  Settings. The tray icon's right-click menu offers the same capture/agent panel.
 - The tray menu is minimal: capture region, capture full screen, Agent & logs, and Quit. The
   **Settings…** window, notes-folder, backend-log, and screen-permission helpers remain in the
   app menu; the agent page also has a Settings link in its header.
@@ -60,11 +62,22 @@ last resort, use the **+** button in the Screen Recording pane and add
 
 - `main.js`: tray, application menu, global shortcuts, capture via `desktopCapturer`, region
   overlay windows, review windows, and the Python backend sidecar.
-- `preload.js`: context-isolated IPC for the overlay and review renderer.
-- `ui/`: live transparent region-selection overlay and review/save window.
+- `overlay-preload.js`, `review-preload.js`, `settings-preload.js`, `agent-preload.js`: narrow,
+  per-window IPC bridges.
+- `ui/`: live transparent region-selection overlay, review/save window, and settings window.
 - The agent dashboard page is served by a small local UI server and reused as the
   **Agent & logs** window. It has a summary strip and Activity, Search, and Actions tabs.
-- The local backend allows both the extension origin and the desktop UI origin.
+- The local backend allows both the extension origin and the desktop UI origin, and the desktop
+  app protects its backend with a random per-launch `X-Screenshot-Token` added by Electron's
+  session request hook. The token never enters page HTML or URLs.
+- Renderer windows use separate preloads per trust level, IPC sender checks, navigation locks,
+  sandboxed renderers, denied optional permissions, and a strict CSP with an external config
+  script. The UI server sends no-store/security headers and serves only the expected files.
+- Electron is pinned to `45.8.2`; `package-lock.json` is committed.
+- Agent prompts explicitly treat screenshot contents and archive text as untrusted data, not
+  instructions, and the agent's tool surface is limited to local calendar/place/task/search.
+- The legacy Chrome-extension backend does not set `SCREENSHOT_API_TOKEN`, so it keeps its
+  existing origin-check behavior until the extension is brought onto the same pairing model.
 
 ## Known limitations / next work
 

@@ -1,6 +1,6 @@
 {
   "name": "screenshot-notes-desktop",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Desktop snipping tool with local Screenshot Notes backend and AI agent",
   "main": "main.js",
@@ -9,6 +9,6 @@
     "dev": "electron ."
   },
   "devDependencies": {
-    "electron": "latest"
+    "electron": "45.8.2"
   }
 }

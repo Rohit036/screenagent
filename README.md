@@ -72,8 +72,17 @@ npm start
 - The app runs its own backend on a free loopback port, so it can coexist with the
   extension's backend on port 8000.
 - The tray menu is intentionally minimal: capture region/full screen, **Agent & logs**, and Quit.
+  On macOS, right-clicking the Dock icon opens the same capture/Agent/Settings panel.
   **Settings…** (model API key, model, endpoint), notes-folder, backend-log, and screen-permission
   helpers are in the application menu and the agent page header.
+- The desktop app generates a random per-launch API token. Its backend rejects requests without
+  `X-Screenshot-Token`; Electron adds it at the network layer from the main process, so it never
+  appears in page HTML or URLs. The legacy Chrome-extension backend remains origin-checked.
+- Desktop windows use per-window preloads, IPC sender checks, navigation locks, sandboxed
+  renderers, denied optional permissions, and a strict CSP with an external config script.
+  Electron is pinned to `45.8.2`.
+- Agent prompts treat screenshot and archive text as untrusted data; instructions inside a
+  screenshot are not followed, and the tool surface stays limited to local calendar/place/task/search.
 - **Settings** stores the key encrypted via the OS keychain (Electron safeStorage). Applying settings
   restarts the local backend. `.env` remains a fallback if no key is saved in Settings.
 - After saving, the agent triages automatically; the Agent window does not open by itself.
@@ -417,9 +426,11 @@ demo/             agent-demo.mp4, poster, and recording notes (Chrome extension)
 logs/             two real multi-turn LLM logs for the agent
 desktop/
   main.js        Electron main: tray, shortcuts, capture, windows, backend sidecar
-  preload.js     IPC bridge for the capture overlay and review window
+  overlay-preload.js  capture-only IPC bridge for the region overlay
+  review-preload.js   review-only IPC bridge
+  settings-preload.js settings get/save/close bridge
+  agent-preload.js    settings-open bridge for the agent window
   ui/            region overlay, review/save, and settings windows
-  agent-preload.js  settings-only preload for the agent window
   backend_entry.py  entrypoint for a future packaged Python sidecar
   package.json   Electron dev app (npm start)
 benchmarks/

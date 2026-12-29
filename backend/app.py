@@ -1,6 +1,7 @@
 """Local-only API for naming screenshots and appending their Markdown notes."""
 
 import asyncio
+import hmac
 import json
 import logging
 from contextlib import asynccontextmanager
@@ -8,7 +9,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from backend import agent, config
@@ -60,8 +61,18 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=config.ALLOWED_ORIGINS,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "X-Screenshot-Token"],
 )
+
+
+@app.middleware("http")
+async def require_local_app_token(request: Request, call_next):
+    """Require a per-launch token when the desktop app configured one."""
+    if config.API_TOKEN and request.method != "OPTIONS":
+        supplied = request.headers.get("x-screenshot-token", "")
+        if not hmac.compare_digest(supplied, config.API_TOKEN):
+            return JSONResponse(status_code=401, content={"detail": "A local app token is required."})
+    return await call_next(request)
 
 
 class AgentQuery(BaseModel):
